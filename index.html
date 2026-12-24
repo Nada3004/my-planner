@@ -2571,9 +2571,28 @@
     font-size:.68rem; font-weight:800; line-height:1.25; color:var(--muted);
   }
   .countdown-field .countdown-input{ flex:0 0 auto; width:100%; }
-  .countdown-input--date, .countdown-input--time{
+  .countdown-field--date{ flex:1 1 260px; }
+  .countdown-date-group{
+    display:grid;
+    grid-template-columns:minmax(0, .9fr) minmax(0, 1.35fr) minmax(0, 1fr);
+    gap:6px; min-width:0;
+  }
+  .countdown-select{
+    width:100%; max-width:100%; min-width:0; height:46px; padding:0 10px;
+    font-family:inherit; font-size:.82rem; font-weight:700; color:var(--ink);
+    background:var(--field); border:1.5px solid transparent; border-radius:14px;
+    outline:none; cursor:pointer; text-overflow:ellipsis;
+    transition:border-color .2s, background .2s, box-shadow .2s, color .2s;
+  }
+  .countdown-select:focus{
+    background:var(--field-focus); border-color:var(--accent);
+    box-shadow:0 0 0 4px var(--focus-ring);
+  }
+  .countdown-select option{ color:var(--ink); background:var(--card-solid); }
+  .countdown-input--time{
     direction:ltr; text-align:right; font-variant-numeric:tabular-nums;
   }
+  .countdown-field__label .countdown-optional{ font-weight:700; color:var(--muted); opacity:.88; }
   .countdown-add-btn{
     flex-shrink:0; height:46px; padding:0 18px;
     display:inline-flex; align-items:center; justify-content:center; gap:6px;
@@ -2641,8 +2660,11 @@
   .countdown-edit .countdown-input{ flex:1 1 100%; height:42px; font-size:.82rem; }
   .countdown-edit__fields{ display:flex; flex-wrap:wrap; gap:8px; min-width:0; }
   .countdown-edit .countdown-field{ flex:1 1 140px; }
+  .countdown-edit .countdown-field--date{ flex:1 1 210px; }
   .countdown-edit .countdown-field--time{ flex:0 1 128px; }
   .countdown-edit .countdown-field .countdown-input{ flex:0 0 auto; width:100%; }
+  .countdown-edit .countdown-date-group{ gap:5px; }
+  .countdown-edit .countdown-select{ height:42px; font-size:.78rem; padding:0 8px; }
   .countdown-edit__actions{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
   .countdown-save-btn, .countdown-cancel-btn{
     min-height:38px; padding:0 14px;
@@ -2740,11 +2762,14 @@
     .subtask-del{ width:36px; height:36px; }
     .note-save{ min-height:42px; }
     .countdown-input{ flex:1 1 100%; height:48px; font-size:.86rem; }
+    .countdown-select{ height:48px; font-size:.78rem; padding:0 9px; }
+    .countdown-date-group{ gap:5px; }
     .countdown-field, .countdown-field--time{ flex:1 1 100%; }
     .countdown-add-btn{ flex:1 1 100%; height:48px; }
     .countdown-list{ grid-template-columns:minmax(0, 1fr); }
     .countdown-act{ width:38px; height:38px; }
     .countdown-edit .countdown-field, .countdown-edit .countdown-field--time{ flex:1 1 100%; }
+    .countdown-edit .countdown-select{ height:44px; }
     .brain-dump-toggle__icon{ width:38px; height:38px; border-radius:13px; }
     .brain-dump-btn{ flex:1 1 auto; min-height:42px; }
     .brain-dump-actions{ width:100%; }
@@ -3580,13 +3605,23 @@
           </div>
           <form class="countdown-form" id="countdown-form" autocomplete="off">
             <input type="text" class="countdown-input" id="countdown-title-input" placeholder="عنوان الموعد (مثال: اختبار الرياضيات)" aria-label="عنوان الموعد" maxlength="60">
-            <div class="countdown-field">
-              <label class="countdown-field__label" for="countdown-date-input">التاريخ</label>
-              <input type="date" class="countdown-input countdown-input--date" id="countdown-date-input" dir="ltr" aria-label="تاريخ الموعد">
+            <div class="countdown-field countdown-field--date">
+              <span class="countdown-field__label" id="countdown-date-label">التاريخ</span>
+              <div class="countdown-date-group" role="group" aria-labelledby="countdown-date-label">
+                <select class="countdown-select" id="countdown-day-input" aria-label="اليوم" autocomplete="off">
+                  <option value="">اليوم</option>
+                </select>
+                <select class="countdown-select" id="countdown-month-input" aria-label="الشهر" autocomplete="off">
+                  <option value="">الشهر</option>
+                </select>
+                <select class="countdown-select" id="countdown-year-input" aria-label="السنة" autocomplete="off">
+                  <option value="">السنة</option>
+                </select>
+              </div>
             </div>
             <div class="countdown-field countdown-field--time">
-              <label class="countdown-field__label" for="countdown-time-input">الوقت</label>
-              <input type="time" class="countdown-input countdown-input--time" id="countdown-time-input" dir="ltr" aria-label="وقت الموعد">
+              <label class="countdown-field__label" for="countdown-time-input">الوقت <span class="countdown-optional">(اختياري)</span></label>
+              <input type="time" class="countdown-input countdown-input--time" id="countdown-time-input" dir="ltr" aria-label="وقت الموعد (اختياري)">
             </div>
             <button type="submit" class="countdown-add-btn" aria-label="إضافة الموعد">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -4665,7 +4700,9 @@
     const quoteNextBtn = $("quote-next");
     const countdownFormEl = $("countdown-form");
     const countdownTitleInputEl = $("countdown-title-input");
-    const countdownDateInputEl = $("countdown-date-input");
+    const countdownDaySelectEl = $("countdown-day-input");
+    const countdownMonthSelectEl = $("countdown-month-input");
+    const countdownYearSelectEl = $("countdown-year-input");
     const countdownTimeInputEl = $("countdown-time-input");
     const countdownListEl = $("countdown-list");
     const countdownEmptyEl = $("countdown-empty");
@@ -7518,7 +7555,7 @@
       });
     }
 
-    /* نبضتان رقميتان: نبضتا ضجيج منخفض التردد قصيرتان ومتماثلتان بلا أي نغمة موسيقية */
+    /* نبضتان رقميتان: نبضتا ضجيج ناعمتان في نطاق متوسط واضح لمكبرات الهاتف، بلا أي نغمة موسيقية */
     function playFocusPulsePair(ctx, startAt) {
       const noise = createFocusNoiseBuffer(ctx, 0.24);
       for (let i = 0; i < 2; i++) {
@@ -7527,11 +7564,11 @@
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
         source.buffer = noise;
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(520, at);
-        filter.Q.setValueAtTime(0.7, at);
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1150, at);
+        filter.Q.setValueAtTime(0.75, at);
         gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.exponentialRampToValueAtTime(0.12, at + 0.016);
+        gain.gain.exponentialRampToValueAtTime(0.18, at + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
         source.connect(filter);
         filter.connect(gain);
@@ -9066,10 +9103,121 @@
       };
     }
 
-    /* يجمع التاريخ والوقت المحليين إلى ميلي ثانية محلية مطابقة لصيغة datetime-local السابقة */
+    const COUNTDOWN_MONTH_NAMES = [
+      "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+      "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+    ];
+
+    function countdownDaysInMonth(month, year) {
+      const m = Number(month) || 0;
+      const y = Number(year) || 0;
+      if (!m) return 31;
+      if (m === 2) {
+        if (!y) return 29;
+        return ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) ? 29 : 28;
+      }
+      return m === 4 || m === 6 || m === 9 || m === 11 ? 30 : 31;
+    }
+
+    function parseCountdownDateValue(dateValue) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue == null ? "" : dateValue).trim());
+      if (!match) return null;
+      return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+    }
+
+    function populateCountdownMonthSelect(select, selectedMonth) {
+      if (!select) return;
+      const selected = Number(selectedMonth) || 0;
+      select.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "الشهر";
+      select.appendChild(placeholder);
+      for (let month = 1; month <= 12; month++) {
+        const option = document.createElement("option");
+        option.value = String(month);
+        option.textContent = month + " - " + COUNTDOWN_MONTH_NAMES[month - 1];
+        select.appendChild(option);
+      }
+      select.value = selected >= 1 && selected <= 12 ? String(selected) : "";
+    }
+
+    function populateCountdownYearSelect(select, selectedYear) {
+      if (!select) return;
+      const currentYear = new Date().getFullYear();
+      const years = [];
+      for (let year = currentYear; year <= currentYear + 10; year++) years.push(year);
+      const savedYear = Number(selectedYear) || 0;
+      if (savedYear && years.indexOf(savedYear) === -1) years.push(savedYear);
+      years.sort((a, b) => a - b);
+      select.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "السنة";
+      select.appendChild(placeholder);
+      years.forEach(year => {
+        const option = document.createElement("option");
+        option.value = String(year);
+        option.textContent = String(year);
+        select.appendChild(option);
+      });
+      select.value = savedYear && years.indexOf(savedYear) !== -1 ? String(savedYear) : "";
+    }
+
+    function refreshCountdownDaySelect(daySelect, monthSelect, yearSelect, preferredDay) {
+      if (!daySelect) return;
+      const month = monthSelect ? Number(monthSelect.value) || 0 : 0;
+      const year = yearSelect ? Number(yearSelect.value) || 0 : 0;
+      const maxDays = countdownDaysInMonth(month, year);
+      const requested = preferredDay !== undefined ? Number(preferredDay) : Number(daySelect.value);
+      const selected = Number.isFinite(requested) && requested > 0 ? Math.min(Math.floor(requested), maxDays) : 0;
+      daySelect.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "اليوم";
+      daySelect.appendChild(placeholder);
+      for (let day = 1; day <= maxDays; day++) {
+        const option = document.createElement("option");
+        option.value = String(day);
+        option.textContent = String(day);
+        daySelect.appendChild(option);
+      }
+      daySelect.value = selected > 0 ? String(selected) : "";
+    }
+
+    function setCountdownDateSelects(daySelect, monthSelect, yearSelect, dateValue) {
+      const parts = parseCountdownDateValue(dateValue);
+      populateCountdownMonthSelect(monthSelect, parts ? parts.month : 0);
+      populateCountdownYearSelect(yearSelect, parts ? parts.year : 0);
+      refreshCountdownDaySelect(daySelect, monthSelect, yearSelect, parts ? parts.day : 0);
+    }
+
+    function getCountdownDateValue(daySelect, monthSelect, yearSelect) {
+      const day = daySelect ? Number(daySelect.value) || 0 : 0;
+      const month = monthSelect ? Number(monthSelect.value) || 0 : 0;
+      const year = yearSelect ? Number(yearSelect.value) || 0 : 0;
+      if (!day || !month || !year) return "";
+      if (month < 1 || month > 12 || day < 1 || day > countdownDaysInMonth(month, year)) return "";
+      return String(year) + "-" + pad2(month) + "-" + pad2(day);
+    }
+
+    function resetCountdownForm() {
+      if (countdownTitleInputEl) countdownTitleInputEl.value = "";
+      setCountdownDateSelects(countdownDaySelectEl, countdownMonthSelectEl, countdownYearSelectEl, "");
+      if (countdownTimeInputEl) countdownTimeInputEl.value = "";
+    }
+
+    function focusCountdownDateField() {
+      const controls = [countdownDaySelectEl, countdownMonthSelectEl, countdownYearSelectEl];
+      const target = controls.find(el => el && !el.value) || controls[0];
+      if (target) { try { target.focus(); } catch (e) {} }
+    }
+
+    /* يجمع التاريخ والوقت المحليين إلى ميلي ثانية محلية؛ الوقت الفارغ يعني 00:00 */
     function combineCountdownDateAndTime(dateValue, timeValue) {
       const date = String(dateValue == null ? "" : dateValue).trim();
-      const time = String(timeValue == null ? "" : timeValue).trim();
+      let time = String(timeValue == null ? "" : timeValue).trim();
+      if (!time) time = "00:00";
       const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
       const tm = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(time);
       if (!dm || !tm) return NaN;
@@ -9096,7 +9244,7 @@
       });
     }
 
-    /* يعبّئ خانة الوقت المتبقي؛ يرجع true إذا حان الموعد */
+    /* يعبّئ خانة الوقت المتبقي بالأيام والساعات والدقائق فقط؛ يرجع true إذا حان الموعد */
     function fillCountdownTime(container, targetAt, now) {
       if (!container) return false;
       const remainingMs = targetAt - now;
@@ -9108,18 +9256,21 @@
         container.appendChild(label);
         return true;
       }
-      const totalSeconds = Math.max(1, Math.ceil(remainingMs / 1000));
-      const days = Math.floor(totalSeconds / 86400);
-      const hours = Math.floor((totalSeconds % 86400) / 3600);
-      const minutes = Math.floor((totalSeconds % 3600) / 60);
-      const seconds = totalSeconds % 60;
+      if (remainingMs < 60000) {
+        const soon = document.createElement("span");
+        soon.className = "cd-seg";
+        soon.textContent = "أقل من دقيقة";
+        container.appendChild(soon);
+        return false;
+      }
+      const totalMinutes = Math.floor(remainingMs / 60000);
+      const days = Math.floor(totalMinutes / 1440);
+      const hours = Math.floor((totalMinutes % 1440) / 60);
+      const minutes = totalMinutes % 60;
       const parts = [];
       if (days > 0) parts.push(formatCount(days, "يوم واحد", "يومان", "أيام", "يومًا"));
       if (hours > 0) parts.push(formatCount(hours, "ساعة واحدة", "ساعتان", "ساعات", "ساعة"));
       if (minutes > 0) parts.push(formatCount(minutes, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة"));
-      if (seconds > 0 || parts.length === 0) {
-        parts.push(formatCount(seconds, "ثانية واحدة", "ثانيتان", "ثوانٍ", "ثانية"));
-      }
       parts.forEach(text => {
         const seg = document.createElement("span");
         seg.className = "cd-seg";
@@ -9129,7 +9280,7 @@
       return false;
     }
 
-    /* تحديث حي كل ثانية للخانات الظاهرة فقط دون إعادة رسم القائمة */
+    /* تحديث حي خفيف كل 15 ثانية للخانات الظاهرة فقط دون إعادة رسم القائمة */
     function updateCountdownDisplays() {
       const nodes = document.querySelectorAll("[data-countdown-remaining]");
       if (!nodes.length) return;
@@ -9163,20 +9314,33 @@
         titleInput.setAttribute("aria-label", "تعديل عنوان الموعد");
 
         const targetParts = splitCountdownTarget(item.targetAt);
-        const dateInput = document.createElement("input");
-        dateInput.type = "date";
-        dateInput.className = "countdown-input countdown-input--date";
-        dateInput.id = "countdown-edit-date-" + item.id;
-        dateInput.dir = "ltr";
-        dateInput.value = targetParts.date;
-        dateInput.setAttribute("aria-label", "تعديل تاريخ الموعد");
         const dateField = document.createElement("div");
-        dateField.className = "countdown-field";
-        const dateLabel = document.createElement("label");
+        dateField.className = "countdown-field countdown-field--date";
+        const dateLabel = document.createElement("span");
         dateLabel.className = "countdown-field__label";
-        dateLabel.setAttribute("for", dateInput.id);
+        dateLabel.id = "countdown-edit-date-label-" + item.id;
         dateLabel.textContent = "التاريخ";
-        dateField.append(dateLabel, dateInput);
+        const dateGroup = document.createElement("div");
+        dateGroup.className = "countdown-date-group";
+        dateGroup.setAttribute("role", "group");
+        dateGroup.setAttribute("aria-labelledby", dateLabel.id);
+        const editDaySelect = document.createElement("select");
+        editDaySelect.className = "countdown-select";
+        editDaySelect.id = "countdown-edit-day-" + item.id;
+        editDaySelect.setAttribute("aria-label", "يوم الموعد");
+        const editMonthSelect = document.createElement("select");
+        editMonthSelect.className = "countdown-select";
+        editMonthSelect.id = "countdown-edit-month-" + item.id;
+        editMonthSelect.setAttribute("aria-label", "شهر الموعد");
+        const editYearSelect = document.createElement("select");
+        editYearSelect.className = "countdown-select";
+        editYearSelect.id = "countdown-edit-year-" + item.id;
+        editYearSelect.setAttribute("aria-label", "سنة الموعد");
+        setCountdownDateSelects(editDaySelect, editMonthSelect, editYearSelect, targetParts.date);
+        editMonthSelect.addEventListener("change", () => refreshCountdownDaySelect(editDaySelect, editMonthSelect, editYearSelect));
+        editYearSelect.addEventListener("change", () => refreshCountdownDaySelect(editDaySelect, editMonthSelect, editYearSelect));
+        dateGroup.append(editDaySelect, editMonthSelect, editYearSelect);
+        dateField.append(dateLabel, dateGroup);
 
         const timeInput = document.createElement("input");
         timeInput.type = "time";
@@ -9184,13 +9348,13 @@
         timeInput.id = "countdown-edit-time-" + item.id;
         timeInput.dir = "ltr";
         timeInput.value = targetParts.time;
-        timeInput.setAttribute("aria-label", "تعديل وقت الموعد");
+        timeInput.setAttribute("aria-label", "تعديل وقت الموعد (اختياري)");
         const timeField = document.createElement("div");
         timeField.className = "countdown-field countdown-field--time";
         const timeLabel = document.createElement("label");
         timeLabel.className = "countdown-field__label";
         timeLabel.setAttribute("for", timeInput.id);
-        timeLabel.textContent = "الوقت";
+        timeLabel.textContent = "الوقت (اختياري)";
         timeField.append(timeLabel, timeInput);
 
         const dateTimeFields = document.createElement("div");
@@ -9215,7 +9379,14 @@
 
         editForm.addEventListener("submit", e => {
           e.preventDefault();
-          commitCountdownEdit(item.id, titleInput.value, combineCountdownDateAndTime(dateInput.value, timeInput.value));
+          commitCountdownEdit(
+            item.id,
+            titleInput.value,
+            combineCountdownDateAndTime(
+              getCountdownDateValue(editDaySelect, editMonthSelect, editYearSelect),
+              timeInput.value
+            )
+          );
         });
         editForm.append(titleInput, dateTimeFields, actions);
         li.appendChild(editForm);
@@ -9288,7 +9459,7 @@
         countdownCountChipEl.textContent = formatCountdownChip(upcoming);
       }
       if (countdowns.length > 0 && !countdownTicker) {
-        countdownTicker = setInterval(updateCountdownDisplays, 1000);
+        countdownTicker = setInterval(updateCountdownDisplays, 15000);
       }
     }
 
@@ -9301,17 +9472,14 @@
       }
       const targetMs = typeof targetValue === "number" ? targetValue : Date.parse(String(targetValue || ""));
       if (!Number.isFinite(targetMs)) {
-        showToast("اختر تاريخ ووقت الموعد");
-        const targetInput = !countdownDateInputEl || !countdownDateInputEl.value
-          ? countdownDateInputEl
-          : countdownTimeInputEl;
-        if (targetInput) { try { targetInput.focus(); } catch (e) {} }
+        showToast("اختر تاريخ الموعد");
+        focusCountdownDateField();
         return false;
       }
       const targetAt = Math.floor(targetMs);
       if (targetAt <= Date.now()) {
         showToast("اختر موعدًا في المستقبل");
-        const futureInput = countdownDateInputEl || countdownTimeInputEl;
+        const futureInput = countdownTimeInputEl || countdownDaySelectEl;
         if (futureInput) { try { futureInput.focus(); } catch (e) {} }
         return false;
       }
@@ -9349,7 +9517,7 @@
       }
       const targetMs = typeof targetValue === "number" ? targetValue : Date.parse(String(targetValue || ""));
       if (!Number.isFinite(targetMs)) {
-        showToast("اختر تاريخ ووقت الموعد");
+        showToast("اختر تاريخ الموعد");
         return;
       }
       const targetAt = Math.floor(targetMs);
@@ -10921,9 +11089,7 @@
       tagFilterSignature = "";
       closeTemplatesModal();
       backupTextEl.value = "";
-      if (countdownTitleInputEl) countdownTitleInputEl.value = "";
-      if (countdownDateInputEl) countdownDateInputEl.value = "";
-      if (countdownTimeInputEl) countdownTimeInputEl.value = "";
+      resetCountdownForm();
 
       [STORAGE_KEY, HISTORY_KEY, FOCUS_KEY, THEME_KEY, SETTINGS_KEY, SCHEMA_KEY, CORRUPT_KEY, BACKUP_META_KEY, COUNTDOWNS_KEY, BRAIN_DUMP_KEY].forEach(storageRemove);
 
@@ -11117,21 +11283,31 @@
       inputEl.focus();
     });
 
-    /* العد التنازلي — إضافة موعد جديد */
+    /* العد التنازلي — قوائم التاريخ المخصّصة وإضافة موعد جديد */
+    setCountdownDateSelects(countdownDaySelectEl, countdownMonthSelectEl, countdownYearSelectEl, "");
+    if (countdownMonthSelectEl) {
+      countdownMonthSelectEl.addEventListener("change", () => {
+        refreshCountdownDaySelect(countdownDaySelectEl, countdownMonthSelectEl, countdownYearSelectEl);
+      });
+    }
+    if (countdownYearSelectEl) {
+      countdownYearSelectEl.addEventListener("change", () => {
+        refreshCountdownDaySelect(countdownDaySelectEl, countdownMonthSelectEl, countdownYearSelectEl);
+      });
+    }
     if (countdownFormEl) {
       countdownFormEl.addEventListener("submit", e => {
         e.preventDefault();
+        const dateValue = getCountdownDateValue(countdownDaySelectEl, countdownMonthSelectEl, countdownYearSelectEl);
         const added = addCountdown(
           countdownTitleInputEl ? countdownTitleInputEl.value : "",
           combineCountdownDateAndTime(
-            countdownDateInputEl ? countdownDateInputEl.value : "",
+            dateValue,
             countdownTimeInputEl ? countdownTimeInputEl.value : ""
           )
         );
         if (added) {
-          if (countdownTitleInputEl) countdownTitleInputEl.value = "";
-          if (countdownDateInputEl) countdownDateInputEl.value = "";
-          if (countdownTimeInputEl) countdownTimeInputEl.value = "";
+          resetCountdownForm();
           if (countdownTitleInputEl) { try { countdownTitleInputEl.focus(); } catch (err) {} }
         }
       });

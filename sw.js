@@ -54,7 +54,7 @@ self.addEventListener("fetch", function (event) {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then(function (response) {
+      fetch(request, { cache: "no-cache" }).then(function (response) {
         if (!response || !response.ok) throw new Error("Navigation request failed");
         const copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) {
