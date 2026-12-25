@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0d9488">
+<meta name="theme-color" content="#0c1327">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مهامي اليومية">
@@ -41,7 +41,7 @@
     --glass-border: rgba(255,255,255,.85);
     --ink: #12261f;
     --ink-2: #334b43;
-    --muted: #6c857d;
+    --muted: #4f6b62;
     --line: rgba(18,62,48,.08);
     --line-strong: rgba(18,62,48,.15);
     --field: rgba(237,249,243,.88);
@@ -59,6 +59,14 @@
     --star-rgb: 242,161,31;
     --star-ink: #a16207;
     --star-soft: rgba(var(--star-rgb),.15);
+    /* اللمسة المعدنية: ذهبي شمبين نهارًا (تتحول فضية ليلًا) — زينة وإنجاز فقط */
+    --metal: #b98a3e;
+    --metal-strong: #8a5f1f;
+    --metal-bright: #e6c87e;
+    --metal-rgb: 185,138,62;
+    --metal-soft: rgba(var(--metal-rgb),.14);
+    --metal-grad: linear-gradient(135deg, #9c7027, #c9a45e 45%, #ecd29a 72%, #bd9043);
+    --metal-ink: #2e1f05;
     --goal-ok-bg: #bbf7d0;
     --goal-ok-ink: #14532d;
     --glass: rgba(255,255,255,.42);
@@ -303,6 +311,14 @@
     --star-rgb: 251,191,36;
     --star-ink: #fcd34d;
     --star-soft: rgba(var(--star-rgb),.14);
+    /* اللمسة المعدنية ليلًا: فضي لؤلؤي بلمعة مزرقة خفيفة */
+    --metal: #c9d4e3;
+    --metal-strong: #e8eff8;
+    --metal-bright: #f6f9fc;
+    --metal-rgb: 201,212,227;
+    --metal-soft: rgba(var(--metal-rgb),.14);
+    --metal-grad: linear-gradient(135deg, #93a5bc, #c9d4e3 45%, #f2f6fb 72%, #aebfd4);
+    --metal-ink: #16202b;
     --goal-ok-bg: #86efac;
     --goal-ok-ink: #052e16;
     --glass: rgba(255,255,255,.07);
@@ -1073,6 +1089,19 @@
   .task:hover .delete, .task:focus-within .delete, .delete:focus-visible{ opacity:1; }
   .delete:hover{ color:var(--danger); background:var(--danger-soft); }
   .delete:active{ transform:scale(.94); }
+  /* زر تعديل المهمة — بجانب زر الحذف */
+  .edit-task{
+    flex-shrink:0; width:40px; height:40px;
+    display:grid; place-items:center; padding:0;
+    color:var(--muted); background:transparent;
+    border:none; border-radius:12px; cursor:pointer;
+    opacity:.65;
+    transition:opacity .2s, color .2s, background .2s, transform .16s;
+  }
+  .edit-task svg{ width:18px; height:18px; }
+  .task:hover .edit-task, .task:focus-within .edit-task, .edit-task:focus-visible{ opacity:1; }
+  .edit-task:hover{ color:var(--accent-dark); background:var(--accent-soft); transform:scale(1.06); }
+  .edit-task:active{ transform:scale(.94); }
 
   /* أرشيف المهام المكتملة في أيام سابقة */
   .task-archive{ margin-top:12px; }
@@ -1759,6 +1788,9 @@
     padding:10px 12px; border-radius:16px;
     background:var(--accent-softer);
     border:1px dashed rgba(var(--accent-rgb), .38);
+  }
+  .backup-import-confirm__msg{
+    flex:1 1 100%; font-size:.83rem; font-weight:700; line-height:1.7; color:var(--ink-2);
   }
   .backup-danger{
     display:flex; flex-direction:column; gap:10px;
@@ -2870,9 +2902,10 @@
     .filter-count{ min-width:19px; height:19px; font-size:.65rem; }
     .task{ padding:11px 10px; gap:9px; border-radius:18px; }
     .check{ width:28px; height:28px; border-radius:9px; }
-    .star, .delete{ width:40px; height:40px; border-radius:12px; }
+    .star, .delete, .edit-task{ width:40px; height:40px; border-radius:12px; }
     .star{ opacity:.82; }
     .delete{ opacity:.72; }
+    .edit-task{ opacity:.82; }
     .task-text{ font-size:.89rem; }
     .task-edit{ gap:5px; }
     .task-edit__input{ height:44px; padding:0 10px; font-size:.88rem; }
@@ -2970,7 +3003,7 @@
     .theme-card__meta strong{ font-size:.82rem; }
     .mode-option__meta small{ font-size:.62rem; }
     .task{ gap:8px; padding:10px 9px; }
-    .star, .delete{ width:40px; height:40px; }
+    .star, .delete, .edit-task{ width:40px; height:40px; }
     .backup-reminder{ bottom:78px; width:calc(100% - 16px); padding:10px 11px; }
   }
 
@@ -2980,8 +3013,12 @@
       opacity:.9; color:var(--danger); background:var(--danger-soft);
     }
     .task .star{ opacity:.88; }
+    .task .edit-task{
+      opacity:.9; color:var(--accent-dark); background:var(--accent-soft);
+    }
     .task .delete:active{ opacity:1; transform:scale(.94); }
     .task .star:active{ opacity:1; transform:scale(.94); }
+    .task .edit-task:active{ opacity:1; transform:scale(.94); }
     /* Batch 10 — مساحات لمس >= 40px لشارة التكرار وحذف التصنيف على أجهزة اللمس */
     .task-repeat{ min-height:40px; padding:4px 11px; }
     .tag-chip__del{ width:40px; height:40px; }
@@ -3201,6 +3238,83 @@
     .inapp-banner{ top:10px; padding:11px 12px; gap:9px; border-radius:19px; }
     .inapp-banner__icon{ width:34px; height:34px; border-radius:12px; }
   }
+
+  /* ============================================================
+     اللمسة المعدنية — ذهبي شمبين نهارًا / فضي لؤلؤي ليلًا
+     طبقة زينة وإنجاز فوق كل الثيمات؛ الأزرار الأساسية تبقى
+     بلون الثيم حتى لا يلتبس التفاعل على المستخدمة.
+     ============================================================ */
+  /* زخرفة صغيرة قبل عناوين البطاقات */
+  .card-kicker{ display:flex; align-items:center; gap:8px; }
+  .card-kicker::before{
+    content:""; flex-shrink:0; width:20px; height:2.5px; border-radius:999px;
+    background:var(--metal-grad);
+    box-shadow:0 1px 4px rgba(var(--metal-rgb),.45);
+  }
+  /* نقطة الشمس في عنوان الترحيب وأيقونة ملاحظته */
+  .hero__title::after{
+    background:radial-gradient(circle at 35% 35%, var(--metal-bright), var(--metal));
+    box-shadow:0 0 0 5px rgba(var(--metal-rgb),.22);
+  }
+  .hero__note svg{ color:var(--metal-bright); }
+  /* سلسلة الإنجاز وهدف اليوم عند بلوغه */
+  .streak-pill:not(.off){ border-color:rgba(var(--metal-rgb),.5); }
+  .streak-pill:not(.off) .streak-pill__icon{
+    color:var(--metal-bright);
+    background:linear-gradient(145deg, rgba(var(--metal-rgb),.38), rgba(var(--metal-rgb),.12));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px -8px rgba(var(--metal-rgb),.8);
+  }
+  .streak-pill:not(.off) .streak-pill__icon svg{ filter:drop-shadow(0 3px 6px rgba(var(--metal-rgb),.55)); }
+  .goal-pill.is-reached{
+    border-color:rgba(var(--metal-rgb),.55);
+    box-shadow:0 0 0 1px rgba(var(--metal-rgb),.3), 0 10px 28px -14px rgba(var(--metal-rgb),.6), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .goal-pill.is-reached .goal-pill__icon{
+    color:var(--metal-bright);
+    background:linear-gradient(145deg, rgba(var(--metal-rgb),.45), rgba(var(--metal-rgb),.14));
+  }
+  @keyframes goalPillGlow{
+    0%{ box-shadow:0 0 0 0 rgba(var(--metal-rgb),.55), inset 0 1px 0 rgba(255,255,255,.2); }
+    45%{ box-shadow:0 0 0 9px rgba(var(--metal-rgb),.16), 0 0 34px 6px rgba(var(--metal-rgb),.5), inset 0 1px 0 rgba(255,255,255,.28); }
+    100%{ box-shadow:0 0 0 0 rgba(var(--metal-rgb),0), inset 0 1px 0 rgba(255,255,255,.2); }
+  }
+  /* حلقة تقدم اليوم (دون حلقة مؤقّت التركيز) */
+  #ringGradToday .ring__stop-1{ stop-color:var(--metal-strong); }
+  #ringGradToday .ring__stop-2{ stop-color:var(--metal); }
+  #ringGradToday .ring__stop-3{ stop-color:var(--metal-bright); }
+  .ring-card .ring__fill{ filter:drop-shadow(0 4px 8px rgba(var(--metal-rgb),.4)); }
+  .ring-card .ring__center strong{ color:var(--metal-strong); }
+  /* أشرطة تقدم الإحصاءات ويوم بلوغ الهدف في الرسم الأسبوعي */
+  .b5-meter span{ background:var(--metal-grad); }
+  .b5-bar.is-goal .b5-bar__fill{
+    background:var(--metal-grad);
+    box-shadow:0 10px 20px -8px rgba(var(--metal-rgb),.65), inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .b5-bar.is-goal .b5-bar__track{ box-shadow:inset 0 0 0 1.5px rgba(var(--metal-rgb),.55), inset 0 1px 2px rgba(0,0,0,.04); }
+  /* أيقونة بطاقة المنجز */
+  .stat-card--done .stat-card__icon{
+    color:var(--metal-ink); background:var(--metal-grad);
+    box-shadow:0 10px 20px -10px rgba(var(--metal-rgb),.85), inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  /* علامة إنجاز المهمة والمهمة الفرعية */
+  .task.done .check{
+    color:var(--metal-ink); background:var(--metal-grad);
+    box-shadow:0 8px 16px -8px rgba(var(--metal-rgb),.8), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .subtask-item.is-done .subtask-check{ color:var(--metal-ink); background:var(--metal-grad); }
+  /* الورد اليومي: نقطة عناوين المجموعات، شارة التقدم، وعلامة الإتمام */
+  .worship-group__title::before{ background:var(--metal-grad); box-shadow:0 0 0 4px var(--metal-soft); }
+  #worship-progress-chip{
+    color:var(--metal-strong); background:var(--metal-soft);
+    border:1px solid rgba(var(--metal-rgb),.35);
+  }
+  .worship-pill[aria-pressed="true"]{
+    box-shadow:0 8px 16px -10px rgba(var(--accent-rgb),.62), inset 0 0 0 1.5px rgba(var(--metal-rgb),.55), inset 0 1px 0 rgba(255,255,255,.24);
+  }
+  .worship-pill[aria-pressed="true"] .worship-pill__check{
+    color:var(--metal-ink); background:var(--metal-grad); border-color:transparent;
+  }
+  html[data-mode="dark"] .worship-pill[aria-pressed="true"] .worship-pill__check{ color:var(--metal-ink); }
 </style>
 
 <script>
@@ -4279,8 +4393,8 @@
             <div class="settings-group settings-group--wide">
               <div class="reminder-permission-row">
                 <div class="settings-switch-copy">
-                  <span class="settings-label" id="reminder-permission-label">إذن تنبيهات المتصفح</span>
-                  <p class="reminder-status" id="reminder-status">جارٍ فحص حالة تنبيهات المتصفح…</p>
+                  <span class="settings-label" id="reminder-permission-label">إذن التنبيهات</span>
+                  <p class="reminder-status" id="reminder-status">جارٍ فحص حالة التنبيهات…</p>
                 </div>
                 <button type="button" class="reminder-permission-btn" id="reminder-permission-btn" aria-describedby="reminder-status">تفعيل التنبيهات</button>
               </div>
@@ -4291,7 +4405,7 @@
             </div>
             <div class="reminder-note" role="status" aria-live="polite">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
-              <span id="reminder-note-text">تعمل التذكيرات أثناء بقاء التطبيق أو التبويب مفتوحًا فقط، وتتوقف عند إغلاقه. تُحترم ساعات الهدوء تلقائيًا.</span>
+              <span id="reminder-note-text">تُحترم ساعات الهدوء تلقائيًا.</span>
             </div>
           </div>
         </section>
@@ -4336,6 +4450,7 @@
             </div>
           </div>
           <div class="backup-import-confirm" id="import-confirm" role="group" hidden>
+            <span class="backup-import-confirm__msg" id="import-confirm-msg"></span>
             <button type="button" class="btn backup-btn backup-btn--primary" id="import-confirm-yes">
               <span id="import-confirm-yes-label"></span>
             </button>
@@ -4360,6 +4475,9 @@
                 </button>
                 <button type="button" class="btn backup-btn" id="clear-confirm-no">
                   <span id="clear-confirm-no-label"></span>
+                </button>
+                <button type="button" class="btn backup-btn backup-btn--danger" id="clear-confirm-final">
+                  <span id="clear-confirm-final-label"></span>
                 </button>
               </div>
             </div>
@@ -4482,8 +4600,10 @@
       lastBackupLabel: "آخر نسخة:",
       noBackupYet: "لا توجد بعد",
       clearAllBtn: "مسح كل البيانات",
-      confirmClearMsg: "سيتم مسح كل البيانات من هذا الجهاز",
+      confirmClearMsg: "سيتم مسح كل البيانات من هذا الجهاز، مع الاحتفاظ بلقطة واحدة مخفية للتراجع عن المسح. للمسح النهائي دون أي لقطة اختاري «مسح نهائي».",
       confirmClearBtn: "تأكيد المسح",
+      confirmClearFinalBtn: "مسح نهائي دون لقطة",
+      toastSnapshotFailed: "تعذّر حفظ لقطة الأمان، فلم يتم تنفيذ العملية حتى لا تضيع بياناتك",
       cancelBtn: "إلغاء",
       pastePlaceholder: "الصق نص النسخة هنا",
       toastCopied: "تم نسخ النسخة",
@@ -4865,6 +4985,7 @@
     const backupRestoreTextLabelEl = $("backup-restore-text-label");
     const backupUndoSnapshotBtn = $("backup-undo-snapshot");
     const importConfirmEl = $("import-confirm");
+    const importConfirmMsgEl = $("import-confirm-msg");
     const importConfirmYesBtn = $("import-confirm-yes");
     const importConfirmYesLabelEl = $("import-confirm-yes-label");
     const importConfirmNoBtn = $("import-confirm-no");
@@ -4877,6 +4998,8 @@
     const clearConfirmYesLabelEl = $("clear-confirm-yes-label");
     const clearConfirmNoBtn = $("clear-confirm-no");
     const clearConfirmNoLabelEl = $("clear-confirm-no-label");
+    const clearConfirmFinalBtn = $("clear-confirm-final");
+    const clearConfirmFinalLabelEl = $("clear-confirm-final-label");
 
     /* ============================================================
        أدوات مساعدة
@@ -4885,6 +5008,15 @@
 
     function dateKey(date) {
       return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+    }
+
+    /* حدّ أقصى لعدد أيام السجلات اليومية (نحو عشر سنوات) حتى لا تنتفخ النسخ المستوردة */
+    function pruneDateLog(obj) {
+      const keys = Object.keys(obj).sort();
+      if (keys.length <= 3660) return obj;
+      const out = {};
+      keys.slice(keys.length - 3660).forEach(k => { out[k] = obj[k]; });
+      return out;
     }
 
     function dateFromKey(key) {
@@ -5124,6 +5256,10 @@
       if (isProtectedCorruptOverwrite(key, value)) return false;
       try {
         localStorage.setItem(key, value);
+        /* أي تغيير في المهام/الإعدادات/المواعيد يعيد مزامنة إشعارات أندرويد الأصلية */
+        if (key === SETTINGS_KEY || key === STORAGE_KEY || key === COUNTDOWNS_KEY) {
+          try { queueNativeNotificationSync(); } catch (e2) {}
+        }
         return true;
       } catch (e) {
         notifySpaceError();
@@ -5328,7 +5464,7 @@
         if (value.allDone === true) entry.allDone = true;
         if (entry.goal || entry.allDone) out[key] = entry;
       });
-      return out;
+      return pruneDateLog(out);
     }
 
     /* Batch 7 — تنقية سجل الورد اليومي: { "YYYY-MM-DD": { fajr: true, ... } } */
@@ -5345,7 +5481,7 @@
         });
         if (Object.keys(entry).length > 0) out[key] = entry;
       });
-      return out;
+      return pruneDateLog(out);
     }
 
     /* Batch 10 — تنقية التصنيفات والقوالب والقواعد المتكررة */
@@ -5441,6 +5577,10 @@
     const REMINDER_INTERVAL_VALUES = ["off", "60", "120", "180"];
     const REMINDER_INTERVAL_MS = 25000;
     let reminderPermissionPending = false;
+    let nativeSyncTimer = 0;
+    let nativeSyncSignature = "";
+    let nativeSyncSuppress = false;
+    let nativeTestAfterPermission = false;
 
     function defaultReminderSettings() {
       return {
@@ -5593,6 +5733,196 @@
       if (last <= 0) return false;
       return now.getTime() - last >= intervalMinutes * 60000;
     }
+
+    /* ============================================================
+       إشعارات أندرويد الأصلية (داخل APK فقط؛ الويب يبقى كما هو)
+       مزامنة كاملة: الواجهة ترسل قائمة التذكيرات القادمة، والغلاف
+       يجدولها بـAlarmManager فتصل حتى والتطبيق مغلق.
+       ============================================================ */
+    function nativeNotificationBridge() {
+      try {
+        if (typeof window !== "undefined" && window.AndroidNotifications &&
+            typeof window.AndroidNotifications.syncReminders === "function") {
+          return window.AndroidNotifications;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function nativeNotificationsAvailable() {
+      return !!nativeNotificationBridge();
+    }
+
+    function nativePermissionState() {
+      const bridge = nativeNotificationBridge();
+      if (!bridge) return "unsupported";
+      try {
+        const state = String(bridge.getPermissionState() || "default");
+        return state === "granted" || state === "denied" ? state : "default";
+      } catch (e) {
+        return "default";
+      }
+    }
+
+    function nativeFocusChannel() {
+      const sound = settings.focusSoundEnabled !== false;
+      const vibrate = settings.focusVibrationEnabled !== false;
+      if (sound && vibrate) return "focus_end";
+      if (sound) return "focus_end_sound_only";
+      if (vibrate) return "focus_end_vibrate_only";
+      return "focus_end_silent";
+    }
+
+    /* تأجيل موعد يقع داخل ساعات الهدوء إلى نهايتها */
+    function nativeDeferQuiet(ts) {
+      let t = ts;
+      for (let i = 0; i < 4; i++) {
+        if (!reminderQuietClockActive(new Date(t))) return t;
+        const endMinutes = reminderMinutesFromTime(settings.quietEnd);
+        if (endMinutes < 0) return t;
+        const d = new Date(t);
+        d.setHours(Math.floor(endMinutes / 60), endMinutes % 60, 0, 0);
+        if (d.getTime() <= t) d.setDate(d.getDate() + 1);
+        t = d.getTime();
+      }
+      return t;
+    }
+
+    function buildNativeReminderPayload(nowMs) {
+      const now = typeof nowMs === "number" && nowMs > 0 ? nowMs : Date.now();
+      const items = [];
+
+      /* التذكيرات الدورية بالمهام غير المكتملة — سلسلة لعشرة أيام قادمة
+         حتى تستمر حتى لو لم يُفتح التطبيق، وتُحترم ساعات الهدوء ووضع العذر */
+      const intervalMinutes = reminderIntervalMinutes();
+      const pending = pendingUncompletedTasks();
+      if (settings.reminderEnabled === true && intervalMinutes > 0 && pending > 0 && !isRestModeOn()) {
+        const intervalMs = intervalMinutes * 60000;
+        const last = sanitizeReminderTimestamp(settings.lastReminderAt);
+        let next = last > 0 ? last + intervalMs : now + intervalMs;
+        if (next <= now) next = now + intervalMs;
+        const horizon = now + 10 * 24 * 60 * 60 * 1000;
+        let guard = 0;
+        while (next <= horizon && items.length < 200 && guard < 500) {
+          guard++;
+          let at = nativeDeferQuiet(next);
+          if (typeof focus !== "undefined" && focus && focus.running && focus.endAt > at) {
+            at = nativeDeferQuiet(focus.endAt + 60000);
+          }
+          if (at > now) {
+            items.push({
+              id: "periodic-" + at,
+              title: "تذكير هادئ",
+              body: "لديك " + formatMuhimma(pending) + " غير مكتملة اليوم. خذ خطوة صغيرة بهدوء.",
+              triggerAt: at,
+              channel: "gentle_reminders",
+              exact: false
+            });
+          }
+          next = at + intervalMs;
+        }
+      }
+
+      /* تنبيه انتهاء جلسة التركيز/الاستراحة في موعده الدقيق */
+      if (settings.focusEndNotification === true &&
+          typeof focus !== "undefined" && focus && focus.running &&
+          focus.endAt > now + 1000 && !reminderQuietClockActive(new Date(focus.endAt))) {
+        const wasBreak = focus.mode === "break";
+        items.push({
+          id: "focus-end-" + focus.endAt,
+          title: wasBreak ? "انتهت الاستراحة" : "انتهت جلسة التركيز",
+          body: wasBreak
+            ? "انتهت الاستراحة بهدوء… عُد إلى التركيز عندما تكون مستعدًا."
+            : "أحسنت! انتهت جلسة التركيز، خذ نفسًا وقيّم خطوتك التالية.",
+          triggerAt: focus.endAt,
+          channel: nativeFocusChannel(),
+          exact: true
+        });
+      }
+
+      return { version: 1, generatedAt: now, items: items };
+    }
+
+    function applyNativeLastFired(bridge) {
+      try {
+        const fired = Number(bridge.getLastFiredAt()) || 0;
+        if (fired > sanitizeReminderTimestamp(settings.lastReminderAt)) {
+          settings.lastReminderAt = fired;
+          nativeSyncSuppress = true;
+          try { saveState(); } finally { nativeSyncSuppress = false; }
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function syncNativeNotifications(force) {
+      const bridge = nativeNotificationBridge();
+      if (!bridge || nativeSyncSuppress) return false;
+      try {
+        applyNativeLastFired(bridge);
+        const payload = buildNativeReminderPayload();
+        const signature = JSON.stringify(payload.items);
+        if (!force && signature === nativeSyncSignature) return true;
+        nativeSyncSignature = signature;
+        const result = JSON.parse(String(bridge.syncReminders(JSON.stringify(payload)) || "{}"));
+        if (result && Number(result.lastFiredAt) > sanitizeReminderTimestamp(settings.lastReminderAt)) {
+          settings.lastReminderAt = Number(result.lastFiredAt);
+          nativeSyncSuppress = true;
+          try { saveState(); } finally { nativeSyncSuppress = false; }
+        }
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function queueNativeNotificationSync() {
+      if (!nativeNotificationsAvailable() || nativeSyncSuppress) return;
+      if (nativeSyncTimer) clearTimeout(nativeSyncTimer);
+      nativeSyncTimer = setTimeout(function () {
+        nativeSyncTimer = 0;
+        syncNativeNotifications(false);
+      }, 350);
+    }
+
+    function requestNativeNotificationPermission(testAfter) {
+      const bridge = nativeNotificationBridge();
+      if (!bridge) return false;
+      nativeTestAfterPermission = testAfter === true;
+      reminderPermissionPending = true;
+      renderReminderPermissionStatus();
+      try {
+        bridge.requestPermission();
+      } catch (e) {
+        reminderPermissionPending = false;
+        nativeTestAfterPermission = false;
+        renderReminderPermissionStatus();
+        return false;
+      }
+      return true;
+    }
+
+    /* يستدعيه الغلاف بعد حوار الإذن أو العودة من إعدادات النظام */
+    window.__nativeNotificationPermissionResult = function (state) {
+      const wasPending = reminderPermissionPending;
+      reminderPermissionPending = false;
+      const granted = state === "granted" || nativePermissionState() === "granted";
+      renderReminderUI();
+      syncNativeNotifications(true);
+      if (nativeTestAfterPermission) {
+        nativeTestAfterPermission = false;
+        if (granted) {
+          onReminderTestClick();
+          return;
+        }
+        setReminderNote("لم يُمنح إذن إشعارات التطبيق بعد؛ فعّليه من زر «تفعيل التنبيهات» أو من إعدادات التطبيق في الهاتف، وسيظهر التذكير داخل التطبيق دائمًا.");
+      } else if (wasPending) {
+        setReminderNote(granted
+          ? "تم تفعيل إشعارات التطبيق؛ ستصلك التذكيرات حتى والتطبيق مغلق."
+          : "لم يُمنح إذن إشعارات التطبيق؛ يمكنك السماح به لاحقًا من إعدادات التطبيق في الهاتف، وسيظهر التذكير داخل التطبيق دائمًا.");
+      }
+    };
 
     /* ============================================================
        Batch 2 — تشخيص إشعارات المتصفح بدقة دون كتم الأخطاء
@@ -5748,6 +6078,30 @@
         code: "unsupported",
         status: ""
       };
+      if (nativeNotificationsAvailable()) {
+        const state = nativePermissionState();
+        diag.permission = state;
+        if (state === "granted") {
+          diag.code = "granted";
+          diag.canDirect = true;
+          diag.viaNative = true;
+          diag.status = "إشعارات التطبيق مفعّلة؛ ستصلك التذكيرات حتى والتطبيق مغلق.";
+          diag.buttonDisabled = true;
+          diag.buttonText = "التنبيهات مفعّلة";
+        } else if (state === "denied") {
+          diag.code = "denied";
+          diag.status = "إذن إشعارات التطبيق غير ممنوح؛ اضغط الزر لفتح إعدادات التطبيق والسماح بها، وسيظهر التذكير داخل التطبيق دائمًا.";
+          diag.buttonDisabled = false;
+          diag.buttonText = "فتح إعدادات التنبيهات";
+        } else {
+          diag.code = "default";
+          diag.canRequest = true;
+          diag.status = "لم تُفعّل إشعارات التطبيق بعد؛ اضغط «تفعيل التنبيهات» لتصلك التذكيرات حتى والتطبيق مغلق.";
+          diag.buttonDisabled = false;
+          diag.buttonText = "تفعيل التنبيهات";
+        }
+        return diag;
+      }
       const support = reminderNotificationSupport();
       if (support.isFile) {
         diag.code = "local-file";
@@ -5929,7 +6283,9 @@
         }
       }
       if (isRestModeOn()) parts.push("وضع العذر مفعّل حاليًا، لذا تُؤجَّل التذكيرات الدورية حتى إيقافه.");
-      parts.push("تعمل التذكيرات أثناء بقاء التطبيق أو التبويب مفتوحًا فقط، وتتوقف عند إغلاقه.");
+      parts.push(nativeNotificationsAvailable()
+        ? "تصلك التذكيرات بإشعارات التطبيق حتى وهو مغلق، بعد منح إذن التنبيهات."
+        : "تعمل التذكيرات أثناء بقاء التطبيق أو التبويب مفتوحًا فقط، وتتوقف عند إغلاقه.");
       setReminderNote(parts.join(" "));
     }
 
@@ -5971,6 +6327,24 @@
           skipped: true,
           statusText: diag.status
         };
+      }
+      if (nativeNotificationsAvailable()) {
+        if (nativePermissionState() !== "granted") {
+          return { ok: false, supported: true, reason: nativePermissionState(), fallback: true, statusText: diag.status };
+        }
+        if (opts.forceNative !== true) {
+          /* التطبيق ظاهر: البانر الداخلي يكفي، والمنبّه الأصلي يُكتم أثناء الظهور */
+          return { ok: false, supported: true, reason: "foreground", fallback: true, statusText: diag.status };
+        }
+        try {
+          const shown = nativeNotificationBridge().showNotification(
+            String(tag || "quiet-reminder"), title, body, opts.channel || "gentle_reminders");
+          return shown
+            ? { ok: true, supported: true, reason: "delivered", fallback: false, viaNative: true, statusText: "" }
+            : { ok: false, supported: true, reason: "delivery-failed", fallback: true, statusText: diag.status };
+        } catch (e) {
+          return { ok: false, supported: true, reason: "delivery-failed", fallback: true, statusText: diag.status };
+        }
       }
       if (!diag.canDirect) {
         /* لا نستدعي new Notification عندما يكون الإرسال غير مدعوم أو محظورًا أو يحتاج عامل خدمة */
@@ -6063,7 +6437,7 @@
         title,
         message,
         wasBreak ? "focus-break-end" : "focus-session-end",
-        { fallbackBody: message, fallbackDuration: 10000 }
+        { fallbackBody: message, fallbackDuration: 10000, channel: nativeFocusChannel() }
       );
       if (!result.ok) {
         showInAppReminderBanner(title, message, { duration: 10000 });
@@ -6092,7 +6466,9 @@
       if (isTest) {
         body = "هذا تذكير تجريبي؛ الإشعار داخل التطبيق يعمل بنجاح" +
           (pending > 0 ? " ولديك " + formatMuhimma(pending) + " غير مكتملة اليوم." : ".") +
-          " تعمل التذكيرات أثناء بقاء التطبيق أو التبويب مفتوحًا فقط.";
+          (nativeNotificationsAvailable()
+            ? " ستصلك التذكيرات حتى والتطبيق مغلق."
+            : " تعمل التذكيرات أثناء بقاء التطبيق أو التبويب مفتوحًا فقط.");
       } else {
         body = "لديك " + formatMuhimma(pending) + " غير مكتملة اليوم. خذ خطوة صغيرة بهدوء.";
       }
@@ -6106,7 +6482,7 @@
         title,
         body,
         isTest ? "quiet-reminder-test-" + now.getTime() : "quiet-reminder-" + dateKey(now) + "-" + timeText,
-        { fallbackBody: body + bannerNote, fallbackDuration: isTest ? 9000 : 14000 }
+        { fallbackBody: body + bannerNote, fallbackDuration: isTest ? 9000 : 14000, forceNative: isTest }
       );
       showToast((isTest ? "تجربة التذكير: " : "تذكير هادئ: ") + body, { duration: isTest ? 6500 : 9000 });
       if (!direct.ok) {
@@ -6138,11 +6514,22 @@
     }
 
     function checkReminderDueSafely() {
+      try { syncNativeNotifications(false); } catch (e) {}
       try { checkReminderDue(); } catch (e) { console.error(NOTIFY_LOG_TAG + " فشل فحص استحقاق التذكير:", e); }
       try { renderReminderPermissionStatus(); } catch (e) { console.warn(NOTIFY_LOG_TAG + " تعذّر تحديث حالة التنبيهات:", e); }
     }
 
     function requestReminderPermission() {
+      if (nativeNotificationsAvailable()) {
+        if (nativePermissionState() === "granted") {
+          renderReminderPermissionStatus();
+          setReminderNote("إشعارات التطبيق مفعّلة؛ ستصلك التذكيرات حتى والتطبيق مغلق. جرّب «تجربة التذكير» للتأكد.");
+          syncNativeNotifications(true);
+          return;
+        }
+        requestNativeNotificationPermission(false);
+        return;
+      }
       let diag = renderReminderPermissionStatus();
       if (reminderPermissionPending) return;
       if (diag.code === "delivery-failed") {
@@ -6208,6 +6595,9 @@
       saveState();
       renderReminderUI();
       updateReminderNote(next ? "تم تفعيل التذكيرات." : "تم إيقاف التذكيرات.");
+      if (next && nativeNotificationsAvailable() && nativePermissionState() === "default") {
+        requestNativeNotificationPermission(false);
+      }
     }
 
     function onReminderIntervalChange() {
@@ -6230,6 +6620,10 @@
       saveState();
       renderReminderUI();
       updateReminderNote(settings.focusEndNotification ? "تم تفعيل تنبيه انتهاء التركيز." : "تم إيقاف تنبيه انتهاء التركيز.");
+      if (settings.focusEndNotification && nativeNotificationsAvailable() &&
+          nativePermissionState() === "default") {
+        requestNativeNotificationPermission(false);
+      }
     }
 
     function validQuietClockValue(value) {
@@ -6267,12 +6661,18 @@
     }
 
     function onReminderTestClick() {
+      if (nativeNotificationsAvailable() && nativePermissionState() !== "granted") {
+        requestNativeNotificationPermission(true);
+        return;
+      }
       const result = triggerReminder({ test: true });
       const direct = result && result.direct ? result.direct : { ok: false, reason: "delivery-failed" };
       const diag = renderReminderPermissionStatus();
       let noteText;
       if (direct.ok) {
-        noteText = "تم إرسال تذكير تجريبي الآن: ظهر داخل التطبيق وفي المتصفح.";
+        noteText = nativeNotificationsAvailable()
+          ? "تم إرسال تذكير تجريبي الآن: ظهر داخل التطبيق وكإشعار خارجي. جرّب إغلاق التطبيق وانتظار موعد التذكير التالي للتأكد الكامل."
+          : "تم إرسال تذكير تجريبي الآن: ظهر داخل التطبيق وفي المتصفح.";
       } else {
         noteText = "ظهر التذكير التجريبي داخل التطبيق (بانر وتوست). " +
           notificationFailureReasonNote(direct.reason, diag);
@@ -6282,7 +6682,9 @@
       } else if (diag && diag.restActive) {
         noteText += " وضع العذر مفعّل حاليًا؛ التذكيرات الدورية مؤجّلة حتى إيقافه.";
       }
-      noteText += " تعمل التذكيرات أثناء بقاء التطبيق أو التبويب مفتوحًا فقط.";
+      noteText += nativeNotificationsAvailable()
+        ? " ستصلك التذكيرات حتى والتطبيق مغلق."
+        : " تعمل التذكيرات أثناء بقاء التطبيق أو التبويب مفتوحًا فقط.";
       setReminderNote(noteText);
     }
 
@@ -6589,7 +6991,7 @@
         if (typeof item.text !== "string") return;
         const text = item.text.replace(/\s+/g, " ").trim().slice(0, MAX_SUBTASK_TEXT);
         if (!text) return;
-        let id = item.id !== undefined && item.id !== null ? String(item.id) : "";
+        let id = item.id !== undefined && item.id !== null ? String(item.id).slice(0, 120) : "";
         if (!id || seen[id]) id = makeId();
         while (seen[id]) id = makeId();
         seen[id] = true;
@@ -6609,7 +7011,7 @@
       if (!Array.isArray(list)) return clean;
       list.slice(0, MAX_TASKS).forEach(t => {
         if (!t || typeof t !== "object" || Array.isArray(t) || typeof t.text !== "string") return;
-        let id = t.id !== undefined && t.id !== null ? String(t.id) : "";
+        let id = t.id !== undefined && t.id !== null ? String(t.id).slice(0, 120) : "";
         if (!id || seen[id]) id = makeId();
         while (seen[id]) id = makeId();
         seen[id] = true;
@@ -6620,7 +7022,7 @@
           done: done,
           priority: t.priority === true,
           completedAt: done && isValidDateKey(t.completedAt) ? t.completedAt : null,
-          createdAt: typeof t.createdAt === "string" ? t.createdAt : null,
+          createdAt: typeof t.createdAt === "string" ? t.createdAt.slice(0, 64) : null,
           tag: normalizeTag(t.tag),
           ruleId: typeof t.ruleId === "string" && t.ruleId ? t.ruleId.slice(0, 120) : null,
           subtasks: sanitizeSubtasks(t.subtasks),
@@ -6670,7 +7072,7 @@
           clean[key] = { done: done, total: total, focusMinutes: focusMinutes };
         }
       });
-      return clean;
+      return pruneDateLog(clean);
     }
 
     function ensureHistoryEntry(key) {
@@ -6806,7 +7208,7 @@
         }
         if (minutes > 0) clean[key] = { minutes: minutes, sessions: sessions };
       });
-      return clean;
+      return pruneDateLog(clean);
     }
 
     function loadFocusLog(textOverride) {
@@ -6841,7 +7243,7 @@
         else if (typeof item.targetAt === "string") targetAt = Date.parse(item.targetAt);
         if (!Number.isFinite(targetAt) || targetAt <= 0) return;
         targetAt = Math.floor(targetAt);
-        let id = item.id !== undefined && item.id !== null ? String(item.id) : "";
+        let id = item.id !== undefined && item.id !== null ? String(item.id).slice(0, 120) : "";
         if (!id || seen[id]) id = makeId();
         while (seen[id]) id = makeId();
         seen[id] = true;
@@ -6849,7 +7251,7 @@
           id: id,
           title: title,
           targetAt: targetAt,
-          createdAt: typeof item.createdAt === "string" ? item.createdAt : null
+          createdAt: typeof item.createdAt === "string" ? item.createdAt.slice(0, 64) : null
         });
       });
       return clean;
@@ -7741,14 +8143,16 @@
     function completeFocus(quiet) {
       const mins = focus.preset;
       const wasBreak = isBreakFocus();
+      const endedAt = Number(focus.endAt) > 0 ? Number(focus.endAt) : Date.now();
       stopFocusTicker();
       focus.running = false;
       focus.endAt = 0;
       focus.remaining = mins * 60;
 
       let completedTaskLabel = "";
+      const creditDay = dateKey(new Date(endedAt));
       if (!wasBreak) {
-        const day = todayKey();
+        const day = creditDay;
         const entry = focusLog[day] ? focusLog[day] : { minutes: 0, sessions: 0 };
         const baseMinutes = Math.max(clampInt(entry.minutes, 0, 100000, 0), dayFocusMinutes(day));
         entry.minutes = baseMinutes + mins;
@@ -7762,11 +8166,12 @@
       }
       saveState();
 
+      const creditLabel = creditDay === todayKey() ? "اليوم" : "يوم انتهاء الجلسة";
       const message = wasBreak
         ? "انتهت الاستراحة بهدوء… عُد إلى التركيز عندما تكون مستعدًا."
         : (completedTaskLabel
-            ? "أحسنت! أضفنا " + formatMinutes(mins) + " إلى رصيد تركيز اليوم، وأنجزنا مهمة «" + completedTaskLabel.slice(0, 40) + "»."
-            : "أحسنت! أضفنا " + formatMinutes(mins) + " إلى رصيد تركيز اليوم.");
+            ? "أحسنت! أضفنا " + formatMinutes(mins) + " إلى رصيد تركيز " + creditLabel + "، وأنجزنا مهمة «" + completedTaskLabel.slice(0, 40) + "»."
+            : "أحسنت! أضفنا " + formatMinutes(mins) + " إلى رصيد تركيز " + creditLabel + ".");
 
       if (quiet === true) {
         pendingFocusToast = message;
@@ -7821,6 +8226,10 @@
       saveState();
       startFocusTicker();
       renderFocus();
+      if (settings.focusEndNotification === true && nativeNotificationsAvailable() &&
+          nativePermissionState() === "default") {
+        requestNativeNotificationPermission(false);
+      }
     }
 
     function pauseFocus() {
@@ -8920,6 +9329,15 @@
         priorityBtn.innerHTML = PRIORITY_ICON;
         priorityBtn.addEventListener("click", () => togglePriority(task.id));
 
+        /* زر تعديل المهمة بجانب زر الحذف — يفتح التعديل المباشر نفسه */
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "edit-task";
+        editBtn.setAttribute("aria-label", I18N_B8.editBtnTitle + ": " + task.text);
+        editBtn.title = I18N_B8.editBtnTitle;
+        editBtn.innerHTML = EDIT_ICON;
+        editBtn.addEventListener("click", () => startEditTask(task.id));
+
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "delete";
@@ -8928,7 +9346,7 @@
         delBtn.innerHTML = TRASH_ICON;
         delBtn.addEventListener("click", () => deleteTask(task.id));
 
-        li.append(checkBtn, body, priorityBtn, delBtn, buildTaskPanel(task));
+        li.append(checkBtn, body, priorityBtn, editBtn, delBtn, buildTaskPanel(task));
       }
       return li;
     }
@@ -9622,20 +10040,26 @@
 
     function convertBrainDumpToTask() {
       const raw = sanitizeBrainDump(brainDumpText);
-      if (!normalizeTaskText(raw)) {
+      const normalized = normalizeTaskText(raw);
+      if (!normalized) {
         showToast("اكتب شيئًا في تفريغ الأفكار أولًا");
         if (brainDumpTextEl) { try { brainDumpTextEl.focus(); } catch (e) {} }
         return;
       }
-      if (!addTask(raw)) {
+      /* حدّ المهمة 200 حرف: نحوّل الجزء الأول فقط ونُبقي الباقي في التفريغ حتى لا يضيع */
+      const head = normalized.slice(0, 200);
+      const remainder = normalized.slice(200).trim();
+      if (!addTask(head)) {
         showToast("تعذّر تحويل التفريغ إلى مهمة الآن");
         return;
       }
       clearPendingBrainDumpClear();
-      brainDumpText = "";
+      brainDumpText = sanitizeBrainDump(remainder);
       saveBrainDump();
       renderBrainDump();
-      showToast("تم تحويل التفريغ إلى مهمة");
+      showToast(remainder
+        ? "تم تحويل أول جزء إلى مهمة، وبقي الباقي في تفريغ الأفكار"
+        : "تم تحويل التفريغ إلى مهمة");
     }
 
     /* ============================================================
@@ -9965,6 +10389,10 @@
       const opts = options && typeof options === "object" ? options : {};
       const clean = normalizeTaskText(text).slice(0, 200);
       if (!clean) return false;
+      if (tasks.length >= MAX_TASKS) {
+        showToast("وصلتِ إلى الحد الأقصى لعدد المهام");
+        return false;
+      }
 
       /* منع الإضافة المكررة عند الضغط السريع المتكرر على زر الإضافة أو Enter */
       const key = clean.toLowerCase();
@@ -9974,7 +10402,7 @@
         const created = Date.parse(t.createdAt);
         return Number.isFinite(created) && now - created >= 0 && now - created < 1200;
       });
-      if (justAdded) return false;
+      if (justAdded) { showToast("أُضيفت هذه المهمة للتو"); return false; }
 
       const tag = normalizeTag(opts.tag);
       const freq = opts.freq === FREQ_DAILY || opts.freq === FREQ_WEEKLY ? opts.freq : "none";
@@ -10088,6 +10516,9 @@
       if (tasks.some(t => t.id === snapshot.task.id)) return;
       const at = Math.max(0, Math.min(snapshot.index, tasks.length));
       tasks.splice(at, 0, snapshot.task);
+      if (snapshot.task.done && snapshot.task.completedAt === todayKey()) {
+        recordCompletion(todayKey());
+      }
       saveTasks();
       saveState();
       syncTodayHistory();
@@ -10101,6 +10532,9 @@
       editingId = null;
       if (openTaskDetails && openTaskDetails.id === id) openTaskDetails = null;
       tasks.splice(index, 1);
+      if (removed.done && removed.completedAt === todayKey()) {
+        undoCompletion(todayKey());
+      }
 
       clearPendingDelete();
       const snapshot = { task: removed, index: index };
@@ -10130,7 +10564,10 @@
     function clearCompleted() {
       editingId = null;
       openTaskDetails = null;
+      const today = todayKey();
+      const removedToday = tasks.filter(t => t.done && t.completedAt === today).length;
       tasks = tasks.filter(t => !t.done);
+      for (let i = 0; i < removedToday; i++) undoCompletion(today);
       saveTasks();
       syncTodayHistory();
       renderAll();
@@ -10196,6 +10633,7 @@
       clearConfirmMsgEl.textContent = I18N_B2.confirmClearMsg;
       clearConfirmYesLabelEl.textContent = I18N_B2.confirmClearBtn;
       clearConfirmNoLabelEl.textContent = I18N_B2.cancelBtn;
+      if (clearConfirmFinalLabelEl) clearConfirmFinalLabelEl.textContent = I18N_B2.confirmClearFinalBtn;
       backupTextEl.placeholder = I18N_B2.pastePlaceholder;
       backupTextEl.setAttribute("aria-label", I18N_B2.pastePlaceholder);
       importConfirmEl.hidden = true;
@@ -10348,7 +10786,7 @@
           done: t.done === true,
           priority: t.priority === true,
           completedAt: isValidDateKey(t.completedAt) ? t.completedAt : null,
-          createdAt: typeof t.createdAt === "string" ? t.createdAt : null,
+          createdAt: typeof t.createdAt === "string" ? t.createdAt.slice(0, 64) : null,
           tag: normalizeTag(t.tag),
           ruleId: typeof t.ruleId === "string" && t.ruleId ? t.ruleId.slice(0, 120) : null,
           subtasks: sanitizeSubtasks(t.subtasks),
@@ -10432,8 +10870,17 @@
         version = CURRENT_SCHEMA_VERSION;
       }
 
+      if (raw.app !== undefined && raw.app !== BACKUP_APP) return null;
+      if (Object.prototype.hasOwnProperty.call(raw, "schemaVersion") && raw.app !== BACKUP_APP) return null;
+
       const container = raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw;
       if (!Array.isArray(container.tasks)) return null;
+      /* نسخة قديمة بلا app/schema: نشترط وجود مكوّنات أخرى غير المهام حتى لا يُقبل أي JSON عابر */
+      if (raw.app === undefined && !Object.prototype.hasOwnProperty.call(raw, "schemaVersion")) {
+        const hasOtherData = ["dayHistory", "history", "settings", "countdowns", "focusLog"]
+          .some(k => container[k] !== undefined);
+        if (!hasOtherData) return null;
+      }
 
       const rawHistory = container.dayHistory !== undefined ? container.dayHistory
         : (container.history !== undefined ? container.history : {});
@@ -10726,7 +11173,7 @@
 
     function parseBackupText(text) {
       const trimmed = String(text == null ? "" : text).trim();
-      if (!trimmed) return null;
+      if (!trimmed || trimmed.length > MAX_BACKUP_BYTES) return null;
       let raw;
       try { raw = JSON.parse(trimmed); }
       catch (e) { return null; }
@@ -10833,8 +11280,7 @@
         showToast(I18N_B2.toastInvalid);
         return false;
       }
-      pendingImport = payload;
-      importConfirmEl.hidden = false;
+      showImportConfirm(payload);
       return true;
     }
 
@@ -10864,6 +11310,21 @@
       return true;
     }
 
+    function showImportConfirm(payload) {
+      pendingImport = payload;
+      if (importConfirmMsgEl) {
+        const taskCount = payload && Array.isArray(payload.tasks) ? payload.tasks.length : 0;
+        const countdownCount = payload && Array.isArray(payload.countdowns) ? payload.countdowns.length : 0;
+        const templateCount = payload && payload.settings &&
+          Array.isArray(payload.settings.customTemplates) ? payload.settings.customTemplates.length : 0;
+        importConfirmMsgEl.textContent =
+          "تنبيه: الاستعادة ستستبدل كل بياناتك الحالية بهذه النسخة (" +
+          taskCount + " مهمة، " + countdownCount + " موعد، " + templateCount +
+          " قالب). ستُحفظ لقطة من بياناتك الحالية للتراجع عند الحاجة.";
+      }
+      importConfirmEl.hidden = false;
+    }
+
     function hideImportConfirm() {
       importConfirmEl.hidden = true;
     }
@@ -10878,7 +11339,10 @@
       const payload = pendingImport;
       cancelPendingImport();
       if (!payload) return;
-      saveSafetySnapshot();
+      if (!saveSafetySnapshot()) {
+        showToast(I18N_B2.toastSnapshotFailed);
+        return;
+      }
       applyBackupPayload(payload);
       showToast(I18N_B2.toastRestored);
     }
@@ -10903,8 +11367,7 @@
           showToast(I18N_B2.toastInvalid);
           return;
         }
-        pendingImport = payload;
-        importConfirmEl.hidden = false;
+        showImportConfirm(payload);
       };
       reader.onerror = () => {
         pendingImport = null;
@@ -11030,8 +11493,13 @@
       backupClearAllBtn.hidden = false;
     }
 
-    function clearAllData() {
-      saveSafetySnapshot();
+    function clearAllData(finalErase) {
+      if (finalErase === true) {
+        storageRemove(SAFETY_SNAPSHOT_KEY);
+      } else if (!saveSafetySnapshot()) {
+        showToast(I18N_B2.toastSnapshotFailed);
+        return;
+      }
       editingId = null;
       stopFocusTicker();
       stopCelebrationEffects();
@@ -11092,6 +11560,7 @@
       resetCountdownForm();
 
       [STORAGE_KEY, HISTORY_KEY, FOCUS_KEY, THEME_KEY, SETTINGS_KEY, SCHEMA_KEY, CORRUPT_KEY, BACKUP_META_KEY, COUNTDOWNS_KEY, BRAIN_DUMP_KEY].forEach(storageRemove);
+      if (finalErase === true) storageRemove(SAFETY_SNAPSHOT_KEY);
 
       applyProfileMode(settings.profileMode, false);
       applyDark(false, false);
@@ -11467,7 +11936,8 @@
     importConfirmYesBtn.addEventListener("click", confirmPendingImport);
     importConfirmNoBtn.addEventListener("click", cancelPendingImport);
     backupClearAllBtn.addEventListener("click", showClearConfirm);
-    clearConfirmYesBtn.addEventListener("click", clearAllData);
+    clearConfirmYesBtn.addEventListener("click", () => clearAllData(false));
+    if (clearConfirmFinalBtn) clearConfirmFinalBtn.addEventListener("click", () => clearAllData(true));
     clearConfirmNoBtn.addEventListener("click", hideClearConfirm);
     if (backupUndoSnapshotBtn) backupUndoSnapshotBtn.addEventListener("click", undoLastRestoreOrClear);
 
@@ -11567,6 +12037,7 @@
     syncFocusOnLoad();
     renderAll();
     renderReminderUI();
+    syncNativeNotifications(true);
     registerReminderServiceWorker();
     celebrationsArmed = true;
     checkReminderDueSafely();
