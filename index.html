@@ -849,7 +849,13 @@
   .star.active{ opacity:1; color:var(--star); }
   .star.active svg{ fill:currentColor; }
   .task.priority:not(.done) .task-text{ font-weight:800; }
-  .task-edit{ flex:1; min-width:0; display:flex; align-items:center; gap:6px; }
+  .task-edit{ flex:1; min-width:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .task-edit__tag{
+    flex:1 0 100%; min-width:0; height:42px; padding:0 12px;
+    font-family:inherit; font-size:.82rem; font-weight:700; color:var(--ink);
+    background:var(--field); border:1.5px solid var(--line); border-radius:12px; outline:none;
+  }
+  .task-edit__tag:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--focus-ring); }
   .task-edit__input{
     flex:1; min-width:0; height:44px;
     padding:0 12px;
@@ -2252,6 +2258,7 @@
   }
   .task-extra-count[hidden]{ display:none; }
   .task-extra-dot{ width:6px; height:6px; border-radius:50%; background:var(--accent); flex-shrink:0; }
+  .task-extra-dot[hidden]{ display:none; }
   .task.done .task-extras{ opacity:.78; }
 
   .task-panel{
@@ -2914,6 +2921,12 @@
   .onboarding-gender-label{ margin:0 0 8px; font-size:.86rem; font-weight:800; }
   .onboarding-error{ min-height:1.5em; margin:0; color:var(--danger, #dc2626); font-size:.8rem; font-weight:700; }
   .onboarding-submit{ width:100%; min-height:52px; font-size:1rem; }
+  .onboarding-undo{
+    width:100%; min-height:48px; font-family:inherit; font-size:.9rem; font-weight:800;
+    color:var(--accent-dark); background:var(--accent-soft);
+    border:1.5px solid rgba(var(--accent-rgb),.3); border-radius:16px; cursor:pointer;
+  }
+  .onboarding-undo[hidden]{ display:none !important; }
   @media (max-width:520px){
     .onboarding-overlay{ align-items:end; padding:12px; }
     .onboarding-card{ border-radius:26px; }
@@ -3166,6 +3179,7 @@
         </div>
         <p class="onboarding-error" id="onboarding-error" role="alert"></p>
         <button type="submit" class="btn btn--primary onboarding-submit">ابدأ</button>
+        <button type="button" class="onboarding-undo" id="onboarding-undo" hidden>التراجع عن المسح أو الاستعادة</button>
       </form>
     </section>
   </div>
@@ -4530,6 +4544,7 @@
     const onboardingNameEl = $("onboarding-name");
     const onboardingGenderBtns = document.querySelectorAll("[data-onboarding-gender]");
     const onboardingErrorEl = $("onboarding-error");
+    const onboardingUndoBtn = $("onboarding-undo");
     const restModeRowEl = document.querySelector(".worship-rest-row");
     const modeOptions = document.querySelectorAll(".mode-option");
     const navBtns = document.querySelectorAll(".bottom-nav [data-tab]");
@@ -4856,9 +4871,16 @@
       return n + " " + many;
     }
 
+    const arabicDateFormatters = new Map();
     function formatArabicDate(date, opts) {
       try {
-        return new Intl.DateTimeFormat("ar", opts).format(date);
+        const key = JSON.stringify(opts || {});
+        let formatter = arabicDateFormatters.get(key);
+        if (!formatter) {
+          formatter = new Intl.DateTimeFormat("ar", opts);
+          arabicDateFormatters.set(key, formatter);
+        }
+        return formatter.format(date);
       } catch (e) {
         return dateKey(date);
       }
@@ -6612,6 +6634,11 @@
       if (onboardingNameEl) onboardingNameEl.value = sanitizeUserName(settings.userName);
       if (onboardingErrorEl) onboardingErrorEl.textContent = "";
       syncOnboardingGenderUI();
+      if (onboardingUndoBtn) {
+        let hasSnapshot = false;
+        try { hasSnapshot = !!readSafetySnapshotPayload(); } catch (e) {}
+        onboardingUndoBtn.hidden = !hasSnapshot;
+      }
       onboardingOverlayEl.hidden = false;
       setTimeout(() => {
         if (onboardingNameEl && !onboardingNameEl.value) onboardingNameEl.focus();
@@ -8523,10 +8550,14 @@
       if (index === -1) return;
       list.splice(index, 1);
       settings.customTags = list;
+      tasks.forEach(task => { if (task && normalizeTag(task.tag) === clean) task.tag = ""; });
+      getRecurringRules().forEach(rule => { if (rule && normalizeTag(rule.tag) === clean) rule.tag = ""; });
+      if (tagFilter === clean) tagFilter = "";
+      saveTasks();
       saveState();
       renderTemplatesModal();
       refreshTagViews();
-      showToast("تم حذف التصنيف");
+      showToast("تم حذف التصنيف من المهام أيضًا");
     }
 
     /* المهمة المؤرشفة: مكتملة في يوم سابق (completedAt قبل تاريخ اليوم) */
@@ -8548,83 +8579,91 @@
       return task && typeof task.note === "string" ? task.note : "";
     }
 
-    /* تحديث شارات زرّي "خطوات فرعية" و"ملاحظة" داخل صف المهمة */
+    /* زر تفاصيل واحد يجمع الخطوات الفرعية والملاحظة */
     function syncTaskExtrasRow(row, task) {
       if (!row || !task) return;
       const subs = taskSubtasks(task);
       const note = taskNote(task);
       const isOpen = !!(openTaskDetails && openTaskDetails.id === task.id);
-      const subsBtn = row.querySelector(".task-extra-btn--subtasks");
-      const noteBtn = row.querySelector(".task-extra-btn--note");
-      if (subsBtn) {
-        const doneCount = subs.filter(s => s.done).length;
-        const count = subsBtn.querySelector(".task-extra-count");
-        if (count) {
-          count.textContent = subs.length ? doneCount + "/" + subs.length : "";
-          count.hidden = subs.length === 0;
-        }
-        subsBtn.classList.toggle("has-items", subs.length > 0);
-        subsBtn.setAttribute("aria-expanded", String(isOpen));
-        subsBtn.setAttribute("aria-label", subs.length
-          ? "الخطوات الفرعية: " + doneCount + " من " + subs.length + " مكتملة"
-          : "إضافة خطوات فرعية للمهمة");
-        subsBtn.title = subs.length ? "عرض الخطوات الفرعية وتعديلها" : "إضافة خطوات فرعية";
+      const btn = row.querySelector(".task-extra-btn--details");
+      if (!btn) return;
+      const doneCount = subs.filter(s => s.done).length;
+      const count = btn.querySelector(".task-extra-count");
+      if (count) {
+        count.textContent = subs.length ? doneCount + "/" + subs.length : "";
+        count.hidden = subs.length === 0;
       }
-      if (noteBtn) {
-        noteBtn.classList.toggle("has-note", note.length > 0);
-        noteBtn.setAttribute("aria-expanded", String(isOpen));
-        noteBtn.setAttribute("aria-label", note.length
-          ? "ملاحظة المهمة (توجد ملاحظة محفوظة)"
-          : "إضافة ملاحظة للمهمة");
-        noteBtn.title = note.length ? "عرض الملاحظة وتعديلها" : "إضافة ملاحظة";
-      }
+      const dot = btn.querySelector(".task-extra-dot");
+      if (dot) dot.hidden = note.length === 0;
+      btn.classList.toggle("has-items", subs.length > 0 || note.length > 0);
+      btn.setAttribute("aria-expanded", String(isOpen));
+      btn.setAttribute("aria-label", "تفاصيل المهمة: خطوات فرعية وملاحظة");
+      btn.title = "تفاصيل المهمة";
     }
 
     function buildTaskExtrasRow(task) {
       const row = document.createElement("div");
       row.className = "task-extras";
-
-      const subsBtn = document.createElement("button");
-      subsBtn.type = "button";
-      subsBtn.className = "task-extra-btn task-extra-btn--subtasks";
-      subsBtn.setAttribute("aria-controls", "task-panel-" + task.id);
-      subsBtn.innerHTML = SUBTASK_ICON;
-      const subsLabel = document.createElement("span");
-      subsLabel.textContent = "خطوات فرعية";
-      const subsCount = document.createElement("span");
-      subsCount.className = "task-extra-count";
-      subsCount.hidden = true;
-      subsBtn.append(subsLabel, subsCount);
-      subsBtn.addEventListener("click", () => toggleTaskDetails(task.id, "subtasks"));
-
-      const noteBtn = document.createElement("button");
-      noteBtn.type = "button";
-      noteBtn.className = "task-extra-btn task-extra-btn--note";
-      noteBtn.setAttribute("aria-controls", "task-panel-" + task.id);
-      noteBtn.innerHTML = NOTE_ICON;
-      const noteLabel = document.createElement("span");
-      noteLabel.textContent = "ملاحظة";
-      const noteDot = document.createElement("span");
-      noteDot.className = "task-extra-dot";
-      noteDot.setAttribute("aria-hidden", "true");
-      noteBtn.append(noteLabel, noteDot);
-      noteBtn.addEventListener("click", () => toggleTaskDetails(task.id, "note"));
-
-      row.append(subsBtn, noteBtn);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "task-extra-btn task-extra-btn--details";
+      btn.setAttribute("aria-controls", "task-panel-" + task.id);
+      btn.innerHTML = NOTE_ICON;
+      const label = document.createElement("span");
+      label.textContent = "تفاصيل";
+      const count = document.createElement("span");
+      count.className = "task-extra-count";
+      count.hidden = true;
+      const dot = document.createElement("span");
+      dot.className = "task-extra-dot";
+      dot.setAttribute("aria-hidden", "true");
+      dot.hidden = true;
+      btn.append(label, count, dot);
+      btn.addEventListener("click", () => toggleTaskDetails(task.id, "details"));
+      row.appendChild(btn);
       syncTaskExtrasRow(row, task);
       return row;
     }
 
-    function toggleTaskDetails(taskId, section) {
-      if (openTaskDetails && openTaskDetails.id === taskId && openTaskDetails.section === section) {
-        openTaskDetails = null;
-      } else {
-        openTaskDetails = { id: taskId, section: section };
+    const taskNoteDraftTimers = Object.create(null);
+    const taskSubtaskDrafts = Object.create(null);
+
+    function flushTaskNoteDraft(taskId) {
+      if (taskNoteDraftTimers[taskId]) {
+        clearTimeout(taskNoteDraftTimers[taskId]);
+        delete taskNoteDraftTimers[taskId];
       }
-      renderTasks();
-      if (!openTaskDetails) return;
+      const panel = findTaskPanel(taskId);
+      const input = panel ? panel.querySelector(".note-input") : null;
+      const task = tasks.find(t => t.id === taskId);
+      if (!input || !task) return;
+      const clean = sanitizeTaskNote(input.value);
+      if (clean !== taskNote(task)) {
+        task.note = clean;
+        saveTasks();
+        refreshNoteUI(taskId, false);
+      }
+    }
+
+    function toggleTaskDetails(taskId, section) {
+      const alreadyOpen = !!(openTaskDetails && openTaskDetails.id === taskId);
+      if (alreadyOpen && (section === "details" || openTaskDetails.section === section)) {
+        flushTaskNoteDraft(taskId);
+        openTaskDetails = null;
+        renderTasks();
+        return;
+      }
+      if (openTaskDetails && openTaskDetails.id !== taskId) flushTaskNoteDraft(openTaskDetails.id);
+      openTaskDetails = { id: taskId, section: section || "details" };
+      if (!alreadyOpen) renderTasks();
+      else refreshTaskRowBadges(taskId);
       const panel = document.getElementById("task-panel-" + taskId);
       if (!panel) return;
+      const focusSelector = section === "note" ? ".note-input" : section === "subtasks" ? ".subtask-input" : null;
+      if (focusSelector) {
+        const field = panel.querySelector(focusSelector);
+        if (field) { try { field.focus(); } catch (e) {} }
+      }
       const rect = panel.getBoundingClientRect();
       if (rect.bottom > window.innerHeight - 12) {
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -8689,8 +8728,8 @@
       if (input && syncValue && input.value !== note) input.value = note;
       if (clearBtn) clearBtn.hidden = note.length === 0;
       if (hint) hint.textContent = note.length
-        ? "الملاحظة محفوظة مع المهمة"
-        : "ملاحظة اختيارية تبقى مع المهمة";
+        ? "تُحفظ الملاحظة تلقائيًا مع المهمة"
+        : "ملاحظة اختيارية تُحفظ تلقائيًا";
     }
 
     function buildTaskPanel(task) {
@@ -8727,6 +8766,8 @@
       subInput.maxLength = MAX_SUBTASK_TEXT;
       subInput.placeholder = "أضف خطوة فرعية…";
       subInput.setAttribute("aria-label", "نص الخطوة الفرعية الجديدة");
+      subInput.value = taskSubtaskDrafts[task.id] || "";
+      subInput.addEventListener("input", () => { taskSubtaskDrafts[task.id] = subInput.value; });
       const subBtn = document.createElement("button");
       subBtn.type = "submit";
       subBtn.className = "subtask-add-btn";
@@ -8736,6 +8777,7 @@
       subForm.addEventListener("submit", e => {
         e.preventDefault();
         if (addSubtask(task.id, subInput.value)) {
+          delete taskSubtaskDrafts[task.id];
           subInput.value = "";
           try { subInput.focus(); } catch (err) {}
         }
@@ -8764,6 +8806,11 @@
       noteInput.maxLength = MAX_TASK_NOTE;
       noteInput.placeholder = "اكتب ملاحظة خاصة بهذه المهمة…";
       noteInput.setAttribute("aria-label", "ملاحظة المهمة");
+      noteInput.addEventListener("input", () => {
+        if (taskNoteDraftTimers[task.id]) clearTimeout(taskNoteDraftTimers[task.id]);
+        taskNoteDraftTimers[task.id] = setTimeout(() => flushTaskNoteDraft(task.id), 400);
+      });
+      noteInput.addEventListener("blur", () => flushTaskNoteDraft(task.id));
       noteInput.addEventListener("keydown", e => {
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
           e.preventDefault();
@@ -8943,7 +8990,23 @@
         cancelBtn.title = I18N_B8.editCancelTitle;
         cancelBtn.innerHTML = CANCEL_ICON;
 
-        const commit = () => commitEdit(task.id, editInput.value);
+        const tagSelect = document.createElement("select");
+        tagSelect.className = "task-edit__tag";
+        tagSelect.setAttribute("aria-label", "تصنيف المهمة");
+        const noTag = document.createElement("option");
+        noTag.value = "";
+        noTag.textContent = "بدون تصنيف";
+        tagSelect.appendChild(noTag);
+        collectAllTags().forEach(tag => {
+          const option = document.createElement("option");
+          option.value = tag;
+          option.textContent = tag;
+          tagSelect.appendChild(option);
+        });
+        tagSelect.value = normalizeTag(task.tag);
+        if (tagSelect.selectedIndex < 0) tagSelect.selectedIndex = 0;
+
+        const commit = () => commitEdit(task.id, editInput.value, tagSelect.value);
         saveBtn.addEventListener("click", commit);
         cancelBtn.addEventListener("click", cancelEdit);
         editInput.addEventListener("keydown", e => {
@@ -8956,7 +9019,7 @@
           }
         });
 
-        editWrap.append(editInput, saveBtn, cancelBtn);
+        editWrap.append(editInput, saveBtn, cancelBtn, tagSelect);
         li.append(checkBtn, editWrap);
       } else {
         /* الضغط على نص المهمة يفتح التعديل المباشر (Enter حفظ، Esc إلغاء) */
@@ -9398,14 +9461,21 @@
       const nodes = document.querySelectorAll("[data-countdown-remaining]");
       if (!nodes.length) return;
       const now = Date.now();
+      let chipChanged = false;
       nodes.forEach(node => {
         const id = node.getAttribute("data-countdown-id");
         const item = countdowns.find(c => c.id === id);
         if (!item) return;
-        const isPast = fillCountdownTime(node, item.targetAt, now);
         const li = node.closest ? node.closest(".countdown-item") : null;
+        const wasPast = !!(li && li.classList.contains("is-past"));
+        const isPast = fillCountdownTime(node, item.targetAt, now);
         if (li) li.classList.toggle("is-past", isPast);
+        if (isPast !== wasPast) chipChanged = true;
       });
+      if (chipChanged && countdownCountChipEl) {
+        const upcoming = countdowns.filter(c => c.targetAt > now).length;
+        countdownCountChipEl.textContent = formatCountdownChip(upcoming);
+      }
     }
 
     function buildCountdownItem(item) {
@@ -9573,6 +9643,9 @@
       }
       if (countdowns.length > 0 && !countdownTicker) {
         countdownTicker = setInterval(updateCountdownDisplays, 15000);
+      } else if (countdowns.length === 0 && countdownTicker) {
+        clearInterval(countdownTicker);
+        countdownTicker = 0;
       }
     }
 
@@ -9741,13 +9814,15 @@
         if (brainDumpTextEl) { try { brainDumpTextEl.focus(); } catch (e) {} }
         return;
       }
-      /* حدّ المهمة 200 حرف: نحوّل الجزء الأول فقط ونُبقي الباقي في التفريغ حتى لا يضيع */
-      const head = normalized.slice(0, 200);
-      const remainder = normalized.slice(200).trim();
-      if (!addTask(head)) {
-        showToast("تعذّر تحويل التفريغ إلى مهمة الآن");
-        return;
+      /* حدّ المهمة 200 حرف: نحوّل حتى آخر مسافة قبل الحد ونُبقي الباقي حتى لا يضيع */
+      let cut = Math.min(200, normalized.length);
+      if (normalized.length > 200) {
+        const lastSpace = normalized.lastIndexOf(" ", 200);
+        if (lastSpace > 0) cut = lastSpace;
       }
+      const head = normalized.slice(0, cut).trim();
+      const remainder = normalized.slice(cut).trim();
+      if (!addTask(head)) return;
       clearPendingBrainDumpClear();
       brainDumpText = sanitizeBrainDump(remainder);
       saveBrainDump();
@@ -10092,7 +10167,7 @@
       const clean = normalizeTaskText(text).slice(0, 200);
       if (!clean) return false;
       if (tasks.length >= MAX_TASKS) {
-        showToast("وصلتِ إلى الحد الأقصى لعدد المهام");
+        showToast("وصلت إلى الحد الأقصى لعدد المهام");
         return false;
       }
 
@@ -10264,15 +10339,36 @@
     }
 
     function clearCompleted() {
+      const removed = [];
+      tasks.forEach((task, index) => { if (task.done) removed.push({ task: task, index: index }); });
+      if (!removed.length) return;
       editingId = null;
       openTaskDetails = null;
-      const today = todayKey();
-      const removedToday = tasks.filter(t => t.done && t.completedAt === today).length;
+      const todayEntry = history[todayKey()] ? Object.assign({}, history[todayKey()]) : null;
       tasks = tasks.filter(t => !t.done);
-      for (let i = 0; i < removedToday; i++) undoCompletion(today);
       saveTasks();
       syncTodayHistory();
+      if (todayEntry) {
+        const entry = ensureHistoryEntry(todayKey());
+        entry.done = Math.max(entry.done, todayEntry.done || 0);
+        entry.total = Math.max(entry.total, todayEntry.total || 0, entry.done);
+        saveHistory();
+      }
       renderAll();
+      showToast("تم مسح المهام المكتملة، وإنجاز اليوم محفوظ في سجلك", {
+        duration: 6000,
+        actionLabel: "تراجع",
+        onAction: () => {
+          removed.slice().sort((a, b) => a.index - b.index).forEach(item => {
+            if (!tasks.some(t => t.id === item.task.id)) {
+              tasks.splice(Math.min(item.index, tasks.length), 0, item.task);
+            }
+          });
+          saveTasks();
+          syncTodayHistory();
+          renderAll();
+        }
+      });
     }
 
     function startEditTask(id) {
@@ -10288,7 +10384,7 @@
       renderAll();
     }
 
-    function commitEdit(id, value) {
+    function commitEdit(id, value, tagValue) {
       const task = tasks.find(t => t.id === id);
       editingId = null;
       if (!task) {
@@ -10301,15 +10397,17 @@
         showToast(I18N_B8.editEmptyToast);
         return;
       }
-      if (clean === task.text) {
+      const nextTag = normalizeTag(tagValue);
+      if (clean === task.text && nextTag === normalizeTag(task.tag)) {
         renderAll();
         return;
       }
       task.text = clean;
+      task.tag = nextTag;
       /* تعديل نص مهمة مرتبطة بقاعدة تكرار يحدّث نص القاعدة أيضًا دون كسر التكرار */
       if (task.ruleId) {
         const rule = findRuleById(task.ruleId);
-        if (rule) rule.text = clean;
+        if (rule) { rule.text = clean; rule.tag = nextTag; }
       }
       saveTasks();
       saveState();
@@ -10358,6 +10456,12 @@
     function renderBackupMeta() {
       const stamp = backupMeta && backupMeta.lastBackupAt ? formatBackupStamp(backupMeta.lastBackupAt) : "";
       backupLastValueEl.textContent = stamp || I18N_B2.noBackupYet;
+      if (backupUndoSnapshotBtn) {
+        let hasSnapshot = false;
+        try { hasSnapshot = !!readStoredText(SAFETY_SNAPSHOT_KEY); } catch (e) {}
+        backupUndoSnapshotBtn.disabled = !hasSnapshot;
+        backupUndoSnapshotBtn.classList.toggle("is-disabled", !hasSnapshot);
+      }
     }
 
     function markBackupDone() {
@@ -10904,9 +11008,11 @@
       focusLog = payload.focusLog;
 
       const restoredProfile = resolveProfileSettings(payload.settings, "");
-      settings.userName = restoredProfile.userName;
-      settings.userGender = restoredProfile.userGender;
-      settings.profileSetupDone = restoredProfile.profileSetupDone;
+      const currentName = sanitizeUserName(settings.userName);
+      const currentGender = sanitizeUserGender(settings.userGender);
+      settings.userName = restoredProfile.userName || currentName;
+      settings.userGender = restoredProfile.userGender || currentGender;
+      settings.profileSetupDone = !!(settings.userName && settings.userGender);
       settings.theme = restoredProfile.theme;
       settings.dark = payload.settings.dark;
       settings.filter = payload.settings.filter;
@@ -11499,14 +11605,25 @@
         renderBrainDump();
       });
     }
+    let brainDumpSaveTimer = 0;
+    function flushBrainDumpSave() {
+      if (brainDumpSaveTimer) { clearTimeout(brainDumpSaveTimer); brainDumpSaveTimer = 0; }
+      saveBrainDump();
+    }
     if (brainDumpTextEl) {
       brainDumpTextEl.addEventListener("input", () => {
         brainDumpText = sanitizeBrainDump(brainDumpTextEl.value);
         if (brainDumpTextEl.value !== brainDumpText) brainDumpTextEl.value = brainDumpText;
-        saveBrainDump();
+        if (brainDumpSaveTimer) clearTimeout(brainDumpSaveTimer);
+        brainDumpSaveTimer = setTimeout(flushBrainDumpSave, 300);
         renderBrainDump();
       });
+      brainDumpTextEl.addEventListener("blur", flushBrainDumpSave);
     }
+    window.addEventListener("pagehide", () => {
+      flushBrainDumpSave();
+      if (openTaskDetails) flushTaskNoteDraft(openTaskDetails.id);
+    });
     if (brainDumpClearBtn) brainDumpClearBtn.addEventListener("click", clearBrainDump);
     if (brainDumpToTaskBtn) brainDumpToTaskBtn.addEventListener("click", convertBrainDumpToTask);
 
@@ -11565,6 +11682,7 @@
       });
     });
     if (onboardingFormEl) onboardingFormEl.addEventListener("submit", submitOnboarding);
+    if (onboardingUndoBtn) onboardingUndoBtn.addEventListener("click", undoLastRestoreOrClear);
 
     themeBtns.forEach(btn => {
       btn.addEventListener("click", () => applyTheme(btn.dataset.theme, true));
@@ -11673,10 +11791,6 @@
     });
     if (reminderPermissionBtn) reminderPermissionBtn.addEventListener("click", requestReminderPermission);
     setInterval(checkReminderDueSafely, REMINDER_INTERVAL_MS);
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) return;
-      checkReminderDueSafely();
-    });
 
     let lastKnownDay = todayKey();
     function checkDayChange() {
@@ -11709,6 +11823,7 @@
         if (focus.endAt && focus.endAt <= Date.now()) {
           /* انتهت الجلسة أثناء غياب التطبيق: نكملها بهدوء بلا إشعار خارجي ولا بانر */
           completeFocus(true);
+          renderAll();
           if (pendingFocusToast) {
             showToast(pendingFocusToast);
             pendingFocusToast = "";
@@ -11717,6 +11832,7 @@
           focusTick();
         }
       }
+      checkReminderDueSafely();
     });
 
     /* Batch 9 — Escape يغلق التعديل المباشر ولوحات التأكيد المفتوحة بهدوء */
@@ -11724,10 +11840,10 @@
       if (e.key !== "Escape" && e.key !== "Esc") return;
       let handled = false;
       if (templatesModalEl && !templatesModalEl.hidden) { closeTemplatesModal(); handled = true; }
-      if (editingId !== null) { cancelEdit(); handled = true; }
-      if (editingCountdownId !== null) { editingCountdownId = null; renderCountdowns(); handled = true; }
-      if (pendingImport || !importConfirmEl.hidden) { cancelPendingImport(); handled = true; }
-      if (!clearConfirmEl.hidden) { hideClearConfirm(); handled = true; }
+      else if (pendingImport || !importConfirmEl.hidden) { cancelPendingImport(); handled = true; }
+      else if (!clearConfirmEl.hidden) { hideClearConfirm(); handled = true; }
+      else if (editingCountdownId !== null) { editingCountdownId = null; renderCountdowns(); handled = true; }
+      else if (editingId !== null) { cancelEdit(); handled = true; }
       if (handled) e.preventDefault();
     });
     /* تحديث التحية كل 60 ثانية ومع تغيّر اليوم عند منتصف الليل */

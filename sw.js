@@ -1,7 +1,7 @@
 /* عامل الخدمة — مهامي اليومية
    يخزّن هيكل التطبيق مؤقتًا ليعمل دون اتصال، ويُظهر الإشعارات عند النقر عليها. */
 
-const CACHE_VERSION = "v12";
+const CACHE_VERSION = "v13";
 const CACHE_NAME = "daily-tasks-shell-" + CACHE_VERSION;
 const APP_SHELL = ["./", "./index.html", "./manifest.json"];
 const OPTIONAL_ICONS = ["./icon-192.png", "./icon-512.png"];
