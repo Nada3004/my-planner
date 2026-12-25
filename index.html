@@ -8914,6 +8914,10 @@
     }
 
     function saveTaskNote(taskId, value) {
+      if (taskNoteDraftTimers[taskId]) {
+        clearTimeout(taskNoteDraftTimers[taskId]);
+        delete taskNoteDraftTimers[taskId];
+      }
       const task = tasks.find(t => t.id === taskId);
       if (!task) return false;
       const clean = sanitizeTaskNote(value);
@@ -8942,6 +8946,10 @@
     }
 
     function clearTaskNote(taskId) {
+      if (taskNoteDraftTimers[taskId]) {
+        clearTimeout(taskNoteDraftTimers[taskId]);
+        delete taskNoteDraftTimers[taskId];
+      }
       const task = tasks.find(t => t.id === taskId);
       if (!task) return;
       if (!taskNote(task)) return;
@@ -9110,6 +9118,7 @@
     }
 
     function renderTasks() {
+      if (openTaskDetails) flushTaskNoteDraft(openTaskDetails.id);
       renderTagFilters();
       const items = visibleTasks();
       const archivedItems = tasks.filter(isArchivedTask).filter(taskMatchesTag);
