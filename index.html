@@ -1254,7 +1254,7 @@
   .btn--primary:hover{ transform:translateY(-2px); filter:saturate(1.08); }
   .btn--primary:active{ transform:scale(.98); }
   .btn--ghost{
-    width:48px; padding:0; flex-shrink:0;
+    width:auto; min-width:48px; padding:0 14px; flex-shrink:0;
     color:var(--ink-2); background:var(--panel);
     border:1px solid var(--line);
   }
@@ -3752,7 +3752,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
                   <span id="focus-sound-label">صوت التنبيه: مفعّل</span>
                 </button>
-                <label class="focus-task-toggle is-disabled" id="focus-autocomplete-wrap" for="focus-autocomplete">
+                <label class="focus-task-toggle" id="focus-autocomplete-wrap" for="focus-autocomplete" hidden>
                   <input type="checkbox" id="focus-autocomplete" disabled>
                   <span>إكمال المهمة عند انتهاء الجلسة</span>
                 </label>
@@ -3766,6 +3766,7 @@
                 </button>
                 <button type="button" class="btn btn--ghost" id="focus-reset" aria-label="إعادة ضبط المؤقّت" title="إعادة الضبط">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>إعادة</span>
                 </button>
               </div>
               <p class="focus-note">
@@ -5134,7 +5135,9 @@
           remaining = total;
         }
       }
-      if (!running && remaining <= 0) remaining = total;
+      const finished = !running && rf.finished === true;
+      if (finished) remaining = 0;
+      else if (!running && remaining <= 0) remaining = total;
       const taskId = typeof rf.taskId === "string" ? rf.taskId.slice(0, 120) : "";
       const autoCompleteTask = rf.autoCompleteTask === true;
       return {
@@ -5142,6 +5145,7 @@
         preset: preset,
         remaining: remaining,
         running: running,
+        finished: finished,
         endAt: endAt,
         taskId: taskId,
         autoCompleteTask: autoCompleteTask
@@ -7828,8 +7832,9 @@
       const endedAt = Number(focus.endAt) > 0 ? Number(focus.endAt) : Date.now();
       stopFocusTicker();
       focus.running = false;
+      focus.finished = true;
       focus.endAt = 0;
-      focus.remaining = mins * 60;
+      focus.remaining = 0;
 
       let completedTaskLabel = "";
       const creditDay = dateKey(new Date(endedAt));
@@ -7890,6 +7895,9 @@
           focus.remaining = Math.max(1, Math.min(total, Math.ceil((focus.endAt - now) / 1000)));
           startFocusTicker();
         }
+      } else if (focus.finished === true) {
+        focus.remaining = 0;
+        restoreFocusTitle();
       } else if (focus.remaining <= 0 || focus.remaining > total) {
         focus.remaining = total;
       } else {
@@ -7902,7 +7910,8 @@
       /* إنشاء/استئناف AudioContext مباشرةً داخل لمسة المستخدم (بدء/متابعة) ليعمل الصوت على الهاتف */
       ensureFocusAudioContext();
       const total = focus.preset * 60;
-      if (focus.remaining <= 0 || focus.remaining > total) focus.remaining = total;
+      if (focus.finished === true || focus.remaining <= 0 || focus.remaining > total) focus.remaining = total;
+      focus.finished = false;
       focus.running = true;
       focus.endAt = Date.now() + focus.remaining * 1000;
       saveState();
@@ -7923,6 +7932,7 @@
         return;
       }
       focus.running = false;
+      focus.finished = false;
       focus.endAt = 0;
       stopFocusTicker();
       saveState();
@@ -7932,6 +7942,7 @@
     function resetFocus() {
       stopFocusTicker();
       focus.running = false;
+      focus.finished = false;
       focus.endAt = 0;
       focus.remaining = focus.preset * 60;
       saveState();
@@ -7949,6 +7960,7 @@
       settings.focusMode = nextMode;
       settings.focusDuration = minutes;
       focus.running = false;
+      focus.finished = false;
       focus.endAt = 0;
       focus.remaining = minutes * 60;
       saveState();
@@ -9921,7 +9933,7 @@
       const total = focus.preset * 60;
       const rem = Math.max(0, Math.min(total, focus.remaining));
       focusTimeEl.textContent = pad2(Math.floor(rem / 60)) + ":" + pad2(rem % 60);
-      updateRing(focusRingEl, total > 0 ? rem / total : 0);
+      updateRing(focusRingEl, focus.finished === true && !focus.running ? 1 : (total > 0 ? rem / total : 0));
       if (focus.running) updateFocusTitle(rem);
       else restoreFocusTitle();
     }
@@ -9949,18 +9961,23 @@
       renderFocusClock();
       const total = focus.preset * 60;
       const rem = Math.max(0, Math.min(total, focus.remaining));
-      const paused = !focus.running && rem < total;
+      const finished = !focus.running && focus.finished === true;
+      const paused = !focus.running && !finished && rem < total;
       const isBreak = isBreakFocus();
 
       if (focusCardEl) focusCardEl.classList.toggle("is-break", isBreak);
 
       focusStateEl.textContent = focus.running
         ? (isBreak ? "استراحة هادئة" : "ركّز الآن")
+        : finished ? (isBreak ? "انتهت الاستراحة" : "انتهى التركيز")
         : paused ? "متوقف مؤقتًا" : (isBreak ? "جاهز للاستراحة" : "جاهز للتركيز");
 
       if (focus.running) {
         focusToggleIconEl.innerHTML = PAUSE_ICON;
         focusToggleLabelEl.textContent = "إيقاف مؤقت";
+      } else if (finished) {
+        focusToggleIconEl.innerHTML = PLAY_ICON;
+        focusToggleLabelEl.textContent = "ابدأ من جديد";
       } else if (paused) {
         focusToggleIconEl.innerHTML = PLAY_ICON;
         focusToggleLabelEl.textContent = isBreak ? "متابعة الاستراحة" : "متابعة التركيز";
@@ -9979,9 +9996,11 @@
       });
 
       if (focusNoteTextEl) {
-        focusNoteTextEl.textContent = isBreak
-          ? "جلسة الاستراحة لا تُحسب ضمن دقائق التركيز."
-          : "تُضاف الدقائق إلى سجلّك تلقائيًا عند اكتمال الجلسة.";
+        focusNoteTextEl.textContent = finished
+          ? (isBreak ? "انتهت الاستراحة وتوقف المؤقّت. اضغط «ابدأ من جديد» لجلسة أخرى." : "انتهت الجلسة وتوقف المؤقّت، وسُجّلت دقائقها. اضغط «ابدأ من جديد» لجلسة أخرى.")
+          : isBreak
+            ? "جلسة الاستراحة لا تُحسب ضمن دقائق التركيز."
+            : "تُضاف الدقائق إلى سجلّك تلقائيًا عند اكتمال الجلسة.";
       }
 
       const soundOn = settings.focusSoundEnabled !== false;
@@ -9999,7 +10018,7 @@
         focusAutocompleteEl.checked = hasTask && focus.autoCompleteTask === true;
         focusAutocompleteEl.disabled = !hasTask;
       }
-      if (focusAutocompleteWrapEl) focusAutocompleteWrapEl.classList.toggle("is-disabled", !hasTask);
+      if (focusAutocompleteWrapEl) focusAutocompleteWrapEl.hidden = !hasTask;
       if (focusTaskSelectEl) focusTaskSelectEl.disabled = focus.running;
     }
 
@@ -10443,6 +10462,7 @@
         preset: focus.preset,
         remaining: Math.max(0, Math.min(focus.preset * 60, focus.remaining)),
         running: focus.running === true,
+        finished: focus.running !== true && focus.finished === true,
         endAt: Number(focus.endAt) > 0 ? Number(focus.endAt) : 0,
         taskId: typeof focus.taskId === "string" ? focus.taskId.slice(0, 120) : "",
         autoCompleteTask: focus.autoCompleteTask === true
@@ -10924,6 +10944,7 @@
       focus.preset = payload.settings.focus.preset;
       focus.remaining = payload.settings.focus.remaining;
       focus.running = payload.settings.focus.running;
+      focus.finished = payload.settings.focus.finished === true && !focus.running;
       focus.endAt = payload.settings.focus.endAt;
       focus.taskId = typeof payload.settings.focus.taskId === "string" ? payload.settings.focus.taskId : "";
       focus.autoCompleteTask = payload.settings.focus.autoCompleteTask === true;
@@ -11208,6 +11229,7 @@
       focus.preset = 25;
       focus.remaining = 25 * 60;
       focus.running = false;
+      focus.finished = false;
       focus.endAt = 0;
       focus.taskId = "";
       focus.autoCompleteTask = false;
@@ -11368,6 +11390,7 @@
         focus.preset = settings.focus.preset;
         focus.remaining = settings.focus.remaining;
         focus.running = settings.focus.running;
+        focus.finished = settings.focus.finished === true && !focus.running;
         focus.endAt = settings.focus.endAt;
         focus.taskId = typeof settings.focus.taskId === "string" ? settings.focus.taskId : "";
         focus.autoCompleteTask = settings.focus.autoCompleteTask === true;
