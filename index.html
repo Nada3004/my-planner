@@ -389,13 +389,13 @@
   }
   .brand{ display:flex; align-items:center; gap:12px; min-width:0; }
   .logo{
-    width:50px; height:50px; flex-shrink:0;
+    width:60px; height:60px; flex-shrink:0;
     display:grid; place-items:center;
     color:#fff; background:var(--grad);
-    border-radius:18px;
+    border-radius:21px;
     box-shadow:0 14px 28px -10px rgba(var(--accent-rgb), .6), inset 0 1px 0 rgba(255,255,255,.35);
   }
-  .logo svg{ width:26px; height:26px; }
+  .logo svg{ width:36px; height:36px; }
   .logo{ --bloom:0; }
   .logo .petal{
     transform-box:view-box;
@@ -2609,8 +2609,8 @@
     .goal-pill__badge{ font-size:.62rem; padding:3px 7px; }
     .topbar{ margin-bottom:16px; gap:10px; }
     .brand{ gap:10px; }
-    .logo{ width:44px; height:44px; border-radius:15px; }
-    .logo svg{ width:23px; height:23px; }
+    .logo{ width:56px; height:56px; border-radius:19px; }
+    .logo svg{ width:34px; height:34px; }
     .brand__name{ font-size:1.08rem; }
     .brand__tag{ font-size:.7rem; }
     .local-chip{ display:none; }
@@ -2869,6 +2869,27 @@
   }
   .profile-name-input:focus{ border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft); }
   .profile-hint{ margin:0; font-size:.74rem; font-weight:600; line-height:1.7; color:var(--muted); }
+  .profile-compact{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; }
+  .profile-compact .profile-name-field{ min-width:0; }
+  .gender-segmented{
+    display:grid; grid-template-columns:repeat(2, minmax(76px, 1fr)); gap:4px;
+    padding:4px; background:var(--panel); border:1.5px solid var(--line); border-radius:16px;
+  }
+  .gender-segmented button{
+    min-height:42px; padding:0 16px; font-family:inherit; font-size:.9rem; font-weight:800;
+    color:var(--muted); background:transparent; border:0; border-radius:12px; cursor:pointer;
+    transition:background .2s, color .2s, box-shadow .2s;
+  }
+  .gender-segmented button[aria-pressed="true"]{
+    color:#fff; background:var(--grad); box-shadow:0 8px 18px -10px rgba(var(--accent-rgb),.75);
+  }
+  .onboarding-gender-options{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  .onboarding-gender-options .profile-option{ min-height:54px; justify-content:center; text-align:center; }
+  .onboarding-gender-options .profile-option__meta{ flex:0 1 auto; }
+  @media (max-width:560px){
+    .profile-compact{ grid-template-columns:1fr; }
+    .gender-segmented{ width:100%; }
+  }
 
   .onboarding-overlay{
     position:fixed; inset:0; z-index:1200; display:grid; place-items:center;
@@ -2894,7 +2915,6 @@
   .onboarding-error{ min-height:1.5em; margin:0; color:var(--danger, #dc2626); font-size:.8rem; font-weight:700; }
   .onboarding-submit{ width:100%; min-height:52px; font-size:1rem; }
   @media (max-width:520px){
-    .profile-options{ grid-template-columns:1fr; }
     .onboarding-overlay{ align-items:end; padding:12px; }
     .onboarding-card{ border-radius:26px; }
   }
@@ -3125,21 +3145,21 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><g fill="currentColor" fill-opacity=".22"><circle cx="12" cy="6.2" r="2.5"/><circle cx="17.1" cy="9.2" r="2.5"/><circle cx="17.1" cy="14.8" r="2.5"/><circle cx="12" cy="17.8" r="2.5"/><circle cx="6.9" cy="14.8" r="2.5"/><circle cx="6.9" cy="9.2" r="2.5"/></g><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>
       </span>
       <h2 id="onboarding-title">أهلًا بك في مهامي اليومية</h2>
-      <p>اكتب اسمك وحدّد الجنس، حتى يرحّب بك التطبيق باسمك ويعرض وضع العذر والراحة لمن يناسبه.</p>
+      <p>شن اسمك؟</p>
       <form class="onboarding-form" id="onboarding-form" novalidate>
         <div class="profile-name-field">
           <label class="settings-label" for="onboarding-name">اسمك</label>
-          <input class="profile-name-input" id="onboarding-name" type="text" maxlength="40" autocomplete="name" placeholder="مثال: ندى">
+          <input class="profile-name-input" id="onboarding-name" type="text" maxlength="40" autocomplete="name" placeholder="اكتب اسمك">
         </div>
         <div>
           <p class="onboarding-gender-label" id="onboarding-gender-label">الجنس</p>
-          <div class="profile-options" role="group" aria-labelledby="onboarding-gender-label">
+          <div class="onboarding-gender-options" role="group" aria-labelledby="onboarding-gender-label">
             <button type="button" class="profile-option" data-onboarding-gender="female" aria-pressed="false">
-              <span class="profile-option__meta"><strong>أنثى</strong><small>يظهر وضع العذر والراحة</small></span>
+              <span class="profile-option__meta"><strong>أنثى</strong></span>
               <span class="profile-option__radio" aria-hidden="true"></span>
             </button>
             <button type="button" class="profile-option" data-onboarding-gender="male" aria-pressed="false">
-              <span class="profile-option__meta"><strong>ذكر</strong><small>يختفي وضع العذر والراحة</small></span>
+              <span class="profile-option__meta"><strong>ذكر</strong></span>
               <span class="profile-option__radio" aria-hidden="true"></span>
             </button>
           </div>
@@ -3799,22 +3819,19 @@
               <span class="card-kicker">بياناتك</span>
               <h2 class="card-title" id="profile-title">الاسم والجنس</h2>
             </div>
-            <span class="chip chip--soft" id="profile-chip">تحية باسمك</span>
           </div>
-          <div class="profile-name-field">
-            <label class="settings-label" for="profile-name-input">اسمك</label>
-            <input class="profile-name-input" id="profile-name-input" type="text" maxlength="40" autocomplete="name" placeholder="اكتب اسمك">
-            <p class="profile-hint">يظهر اسمك بجانب التحيات داخل التطبيق.</p>
-          </div>
-          <div class="profile-options" role="group" aria-label="تحديد الجنس">
-            <button type="button" class="profile-option" data-gender-choice="female" aria-pressed="false">
-              <span class="profile-option__meta"><strong>أنثى</strong><small>يظهر وضع العذر والراحة</small></span>
-              <span class="profile-option__radio" aria-hidden="true"></span>
-            </button>
-            <button type="button" class="profile-option" data-gender-choice="male" aria-pressed="false">
-              <span class="profile-option__meta"><strong>ذكر</strong><small>يختفي وضع العذر والراحة</small></span>
-              <span class="profile-option__radio" aria-hidden="true"></span>
-            </button>
+          <div class="profile-compact">
+            <div class="profile-name-field">
+              <label class="settings-label" for="profile-name-input">اسمك</label>
+              <input class="profile-name-input" id="profile-name-input" type="text" maxlength="40" autocomplete="name" placeholder="اكتب اسمك">
+            </div>
+            <div class="profile-name-field">
+              <span class="settings-label" id="profile-gender-label">الجنس</span>
+              <div class="gender-segmented" role="group" aria-labelledby="profile-gender-label">
+                <button type="button" data-gender-choice="female" aria-pressed="false">أنثى</button>
+                <button type="button" data-gender-choice="male" aria-pressed="false">ذكر</button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -4506,7 +4523,6 @@
     const filterCountDoneEl = $("filter-count-done");
     const themeBtns = document.querySelectorAll(".theme-dot");
     const genderChoiceBtns = document.querySelectorAll("[data-gender-choice]");
-    const profileChipEl = $("profile-chip");
     const profileNameInputEl = $("profile-name-input");
     const onboardingOverlayEl = $("onboarding-overlay");
     const onboardingFormEl = $("onboarding-form");
@@ -6521,9 +6537,6 @@
         btn.classList.toggle("active", isActive);
         btn.setAttribute("aria-pressed", String(isActive));
       });
-      if (profileChipEl) {
-        profileChipEl.textContent = userName ? "أهلًا، " + userName : "تحية باسمك";
-      }
     }
 
     function applyUserProfile(persist) {
